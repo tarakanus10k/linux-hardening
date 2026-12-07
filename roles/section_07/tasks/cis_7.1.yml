@@ -83,12 +83,3 @@
   loop:
     - /etc/security/opasswd
     - /etc/security/opasswd.old
-
-- name: "7.1.11 Ensure world writable files and directories are secured"
-  when: deb13cis_7_1_11
-  
-- name: "7.1.12 Ensure no files or directories without an owner and a group exist"
-  when: deb13cis_7_1_12
-
-- name: "7.1.13 Ensure SUID and SGID files are reviewed"
-  when: deb13cis_7_1_13

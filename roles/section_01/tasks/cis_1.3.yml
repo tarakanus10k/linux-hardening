@@ -12,10 +12,21 @@
 - name: "1.3.1.2 Ensure AppArmor is enabled"
   when: deb13cis_1_3_1_2
   notify: Update grub
-  ansible.builtin.lineinfile:
-    path: /etc/default/grub
-    regexp: 'apparmor=0'
-    line: ''
+  block:
+    - name: "1.3.1.2 Ensure AppArmor is enabled | find /etc/default/grub.d/*"
+      ansible.builtin.find:
+        paths: /etc/default/grub.d/
+        file_type: file
+        patterns: '*.cfg'
+      register: cis_grub_dropins
+
+    - name: "1.3.1.2 Ensure AppArmor is enabled | /etc/default/grub.d/*"
+      ansible.builtin.replace:
+        path: "{{ item.path }}"
+        regexp: ^([ \t]*(?:export[ \t]+)?GRUB_CMDLINE_LINUX(?:_DEFAULT)?[ \t]*=)([^\r\n]*?(?<=[ \t"']))?apparmor=0(?=[ \t"']|$)
+        replace: '\1\2'
+        validate: /bin/sh -n %s
+      loop: "{{ ['/etc/default/grub'] + cis_grub_dropins.files }}"
 
 - name: "1.3.1.4 Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled"
   when: deb13cis_1_3_1_4
@@ -26,22 +37,22 @@
         paths: /etc/sysctl.d/
         file_type: file
         patterns: '*.conf'
-        contains: ^\s*apparmor_restrict_unprivileged_unconfined\s*=\s*\d
-      register: discovered_apparmor_sysctl
+        contains: '[ \t]*-?(?:kernel[./])?apparmor_restrict_unprivileged_unconfined[ \t]*=[^\r\n]*'
+      register: cis_apparmor_sysctl_files
 
     - name: "1.3.1.4 Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled | comment out files"
-      when: discovered_apparmor_sysctl.matched != '/etc/sysctl.d/60-kernel_sysctl.conf'
+      when: cis_apparmor_sysctl_files.matched != '/etc/sysctl.d/60-kernel_sysctl.conf'
       ansible.builtin.replace:
         path: "{{ item.path }}"
-        regexp: '^\s*apparmor_restrict_unprivileged_unconfined\s*=\s*\d'
+        regexp: '[ \t]*-?(?:kernel[./])?apparmor_restrict_unprivileged_unconfined[ \t]*=[^\r\n]*'
         replace: '#\1 # CIS 1.3.1.4 - set in /etc/sysctl.d/60-kernel_sysctl.conf'
-      loop: "{{ discovered_apparmor_sysctl.files }}"
+      loop: "{{ cis_apparmor_sysctl_files.files }}"
 
     - name: "1.3.1.4 Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled | set in /etc/sysctl.d/60-kernel_sysctl.conf"
       ansible.builtin.lineinfile:
         path: /etc/sysctl.d/60-kernel_sysctl.conf
-        regexp: '^\s*apparmor_restrict_unprivileged_unconfined\s*=\s*\d'
-        line: 'apparmor_restrict_unprivileged_unconfined = 1'
+        regexp: '[ \t]*-?(?:kernel[./])?apparmor_restrict_unprivileged_unconfined[ \t]*=[^\r\n]*'
+        line: 'kernel.apparmor_restrict_unprivileged_unconfined = 1'
         create: true
         owner: root
         group: root

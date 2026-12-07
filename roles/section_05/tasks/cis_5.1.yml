@@ -3,29 +3,21 @@
 
 - name: "5.1.1 Ensure access to /etc/ssh/sshd_config is configured"
   when: deb13cis_5_1_1
-  ansible.builtin.file:
-    path: /etc/ssh/sshd_config
-    owner: root
-    group: root
-    mode: 0600
-
-- name: "5.1.2 Ensure access to /etc/ssh/sshd_config.d/ directory is configured"
-  when: deb13cis_5_1_2
   block:
-    - name: "5.1.2 Ensure access to /etc/ssh/sshd_config.d/ directory is configured | /etc/ssh/sshd_config.d/"
+    - name: "5.1.1 Ensure access to /etc/ssh/sshd_config is configured | /etc/ssh/sshd_config"
       ansible.builtin.file:
-        path: /etc/ssh/sshd_config.d/
+        path: /etc/ssh/sshd_config
         owner: root
         group: root
-        mode: 0700
+        mode: 0600
 
-    - name: "5.1.2 Ensure access to /etc/ssh/sshd_config.d/ directory is configured | find /etc/ssh/sshd_config.d/*"
+    - name: "5.1.1 Ensure access to /etc/ssh/sshd_config is configured | find /etc/ssh/sshd_config.d/*"
       ansible.builtin.find:
         paths: /etc/ssh/sshd_config.d/
         file_type: file
       register: sshd_config_files
 
-    - name: "5.1.2 Ensure access to /etc/ssh/sshd_config.d/ directory is configured | /etc/ssh/sshd_config.d/*"
+    - name: "5.1.1 Ensure access to /etc/ssh/sshd_config is configured | /etc/ssh/sshd_config.d/*"
       ansible.builtin.file:
         path: "{{ item.path }}"
         owner: root
@@ -33,255 +25,217 @@
         mode: 0600
       loop: "{{ sshd_config_files.files }}"
 
-- name: "5.1.3 Ensure access to SSH private host key files is configured"
-  when: deb13cis_5_1_3
-
-- name: "5.1.4 Ensure access to SSH public host key files is configured"
-  when: deb13cis_5_1_4
+- name: "5.1.2 Ensure access to /etc/ssh/sshd_config.d/ directory is configured"
+  when: deb13cis_5_1_2
+  ansible.builtin.file:
+    path: /etc/ssh/sshd_config.d/
+    owner: root
+    group: root
+    mode: 0700
 
 - name: "5.1.5 Ensure sshd access is configured"
   when: deb13cis_5_1_5
   notify: Restart sshd
   vars:
-    sshd_allowusers: "{{ deb13cis_sshd_allowusers }}"
-    sshd_allowgroups: "{{ deb13cis_sshd_allowgroups }}"
-    sshd_denyusers: "{{ deb13cis_sshd_denyusers }}"
-    sshd_denygroups: "{{ deb13cis_sshd_denygroups }}"
-  block:
-    - name: "5.1.5 Ensure sshd access is configured | AllowUsers"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)AllowUsers'
-        line: "AllowUsers {{ sshd_allowusers }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
-
-    - name: "5.1.5 Ensure sshd access is configured | AllowGroups"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)AllowGroups'
-        line: "AllowGroups {{ sshd_allowgroups }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
-
-    - name: "5.1.5 Ensure sshd access is configured | DenyUsers"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)DenyUsers'
-        line: "DenyUsers {{ sshd_denyusers }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
-
-    - name: "5.1.5 Ensure sshd access is configured | DenyGroups"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)DenyGroups'
-        line: "DenyGroups {{ sshd_denygroups }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
-
-- name: "5.1.6 Ensure sshd Banner is configured"
-  when: deb13cis_5_1_6
-
-- name: "5.1.7 Ensure sshd Ciphers are configured"
-  when: deb13cis_5_1_7
+    cis_ssh_config:
+      - { keyword: AllowUsers, value: "{{ deb13cis_sshd_allowusers | default('') }}" }
+      - { keyword: AllowGroups, value: "{{ deb13cis_sshd_allowgroups | default('') }}" }
+      - { keyword: DenyUsers, value: "{{ deb13cis_sshd_denyusers | default('') }}" }
+      - { keyword: DenyGroups, value: "{{ deb13cis_sshd_denygroups | default('') }}" }
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config.d/60-sshd_access.conf
+    regexp: '(?i)^\s*#?\s*{{ item.keyword }}(?:\s|=|$)'
+    line: "{{ item.keyword }} {{ item.value | trim }}"
+    create: true
+    owner: root
+    group: root
+    mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
+  loop: "{{ cis_ssh_config }}"
 
 - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured"
   when: deb13cis_5_1_8
   notify: Restart sshd
   vars:
-    sshd_clientaliveinterval: "{{ deb13cis_sshd_clientaliveinterval }}"
-    sshd_clientalivecountmax: "{{ deb13cis_sshd_clientalivecountmax }}"
-  block:
-    - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | ClientAliveInterval"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)ClientAliveInterval'
-        line: "ClientAliveInterval {{ sshd_clientaliveinterval }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
-
-    - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured | ClientAliveCountMax"
-      ansible.builtin.lineinfile:
-        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '^(#?)ClientAliveCountMax'
-        line: "ClientAliveCountMax {{ sshd_clientalivecountmax }}"
-        create: true
-        owner: root
-        group: root
-        mode: 0600
+    cis_ssh_config:
+      - { keyword: ClientAliveInterval, value: "{{ deb13cis_sshd_clientaliveinterval }}" }
+      - { keyword: ClientAliveCountMax, value: "{{ deb13cis_sshd_clientalivecountmax }}" }
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config.d/60-sshd_access.conf
+    regexp: '(?i)^\s*#?\s*{{ item.keyword }}(?:\s|=|$)'
+    line: "{{ item.keyword }} {{ item.value }}"
+    create: true
+    owner: root
+    group: root
+    mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
+  loop: "{{ cis_ssh_config }}"
 
 - name: "5.1.9 Ensure sshd DisableForwarding is enabled"
   when: deb13cis_5_1_9
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)AllowTcpForwarding'
-    line: "AllowTcpForwarding yes"
+    regexp: '(?i)^\s*#?\s*DisableForwarding(?:\s|=|$)'
+    line: "DisableForwarding yes"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.10 Ensure sshd GSSAPIAuthentication is disabled"
   when: deb13cis_5_1_10
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)GSSAPIAuthentication'
+    regexp: '(?i)^\s*#?\s*GSSAPIAuthentication(?:\s|=|$)'
     line: "GSSAPIAuthentication no"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.11 Ensure sshd HostbasedAuthentication is disabled"
   when: deb13cis_5_1_11
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)HostbasedAuthentication'
+    regexp: '(?i)^\s*#?\s*HostbasedAuthentication(?:\s|=|$)'
     line: "HostbasedAuthentication no"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.12 Ensure sshd IgnoreRhosts is enabled"
   when: deb13cis_5_1_12
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)IgnoreRhosts'
+    regexp: '(?i)^\s*#?\s*IgnoreRhosts(?:\s|=|$)'
     line: "IgnoreRhosts yes"
     create: true
     owner: root
     group: root
     mode: 0600
-
-- name: "5.1.13 Ensure sshd KexAlgorithms is configured"
-  when: deb13cis_5_1_13
-
-- name: "5.1.14 Ensure sshd post-quantum cryptography key exchange algorithms are configured"
-  when: deb13cis_5_1_14
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.15 Ensure sshd LoginGraceTime is configured"
   when: deb13cis_5_1_15
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)LoginGraceTime'
+    regexp: '(?i)^\s*#?\s*LoginGraceTime(?:\s|=|$)'
     line: "LoginGraceTime {{ deb13cis_sshd_logingracetime }}"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.16 Ensure sshd LogLevel is configured"
   when: deb13cis_5_1_16
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)LogLevel'
+    regexp: '(?i)^\s*#?\s*LogLevel(?:\s|=|$)'
     line: "LogLevel {{ deb13cis_sshd_loglevel }}"
     create: true
     owner: root
     group: root
     mode: 0600
-
-- name: "5.1.17 Ensure sshd MACs are configured"
-  when: deb13cis_5_1_17
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.18 Ensure sshd MaxAuthTries is configured"
   when: deb13cis_5_1_18
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)MaxAuthTries'
+    regexp: '(?i)^\s*#?\s*MaxAuthTries(?:\s|=|$)'
     line: "MaxAuthTries {{ deb13cis_sshd_maxauthtries }}"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.19 Ensure sshd MaxSessions is configured"
   when: deb13cis_5_1_19
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)MaxSessions'
+    regexp: '(?i)^\s*#?\s*MaxSessions(?:\s|=|$)'
     line: "MaxSessions {{ deb13cis_sshd_maxsessions }}"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.20 Ensure sshd MaxStartups is configured"
   when: deb13cis_5_1_20
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)MaxStartups'
+    regexp: '(?i)^\s*#?\s*MaxStartups(?:\s|=|$)'
     line: "MaxStartups {{ deb13cis_sshd_maxstartups }}"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.21 Ensure sshd PermitEmptyPasswords is disabled"
   when: deb13cis_5_1_21
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)PermitEmptyPasswords'
+    regexp: '(?i)^\s*#?\s*PermitEmptyPasswords(?:\s|=|$)'
     line: "PermitEmptyPasswords no"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.22 Ensure sshd PermitRootLogin is disabled"
   when: deb13cis_5_1_22
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)PermitRootLogin'
+    regexp: '(?i)^\s*#?\s*PermitRootLogin(?:\s|=|$)'
     line: "PermitRootLogin no"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.23 Ensure sshd PermitUserEnvironment is disabled"
   when: deb13cis_5_1_23
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)PermitUserEnvironment'
+    regexp: '(?i)^\s*#?\s*PermitUserEnvironment(?:\s|=|$)'
     line: "PermitUserEnvironment no"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.24 Ensure sshd UsePAM is enabled"
   when: deb13cis_5_1_24
   notify: Restart sshd
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '^(#?)UsePAM'
+    regexp: '(?i)^\s*#?\s*UsePAM(?:\s|=|$)'
     line: "UsePAM yes"
     create: true
     owner: root
     group: root
     mode: 0600
+    validate: /usr/sbin/sshd -t -f %s

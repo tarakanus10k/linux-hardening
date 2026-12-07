@@ -242,6 +242,67 @@
         mode: 0600
 
 - name: "1.1.1.11 Ensure unused filesystems kernel modules are not available"
-  when: deb13cis_1_1_1_11
+  when: deb13cis_1_1_1_11 | default(false) | bool
+  become: true
+  vars:
+    cis_unused_fs_modules: >-
+      {{ deb13cis_unused_filesystem_modules | map('replace', '-', '_') | unique }}
+    cis_available_fs_modules: >-
+      {{ cis_fs_module_files.files | map(attribute='path') | map('basename')
+         | map('regex_replace', '[.]ko([.](xz|zst|gz))?$', '')
+         | map('replace', '-', '_') | list }}
+    cis_fs_modules_to_disable: >-
+      {{ cis_unused_fs_modules | select('in', cis_available_fs_modules) | list }}
   block:
-    - name: ""
+    # CIS requires manual review of mounts, dependencies and site policy.
+    - name: "1.1.1.11 Validate the reviewed list of unused filesystem modules"
+      ansible.builtin.assert:
+        that:
+          - (deb13cis_unused_filesystem_modules | default(none) | type_debug) == 'list'
+          - deb13cis_unused_filesystem_modules | reject('string') | list | length == 0
+          - deb13cis_unused_filesystem_modules | reject('match', '^[a-zA-Z0-9_][a-zA-Z0-9_-]*\Z') | list | length == 0
+        fail_msg: >-
+          Set deb13cis_unused_filesystem_modules to a list of module names
+          reviewed and confirmed unused on this host. Use [] if none qualify.
+
+    - name: "1.1.1.11 Disable selected modules available in the running kernel"
+      when: cis_unused_fs_modules | length > 0
+      block:
+        - name: "1.1.1.11 Read the running kernel release"
+          ansible.builtin.command: uname -r
+          register: cis_fs_kernel_release
+          changed_when: false
+          check_mode: false
+
+        - name: "1.1.1.11 Find loadable filesystem modules for the running kernel"
+          ansible.builtin.find:
+            paths: "/lib/modules/{{ cis_fs_kernel_release.stdout }}/kernel/fs"
+            recurse: true
+            use_regex: true
+            patterns: ['.+\.ko(\.(xz|zst|gz))?']
+          register: cis_fs_module_files
+
+        - name: "1.1.1.11 Read the currently loaded kernel modules"
+          ansible.builtin.slurp:
+            src: /proc/modules
+          register: cis_loaded_kernel_modules
+
+        - name: "1.1.1.11 Unload each selected module that is currently loaded"
+          ansible.builtin.command:
+            argv: [rmmod, "{{ item }}"]
+          loop: "{{ cis_fs_modules_to_disable }}"
+          when: >-
+            cis_loaded_kernel_modules.content | b64decode
+            is search('(?m)^' ~ item ~ ' ')
+          changed_when: true
+
+        - name: "1.1.1.11 Block loading of each selected filesystem module"
+          ansible.builtin.copy:
+            dest: "/etc/modprobe.d/60-cis-unused-fs-{{ item }}.conf"
+            content: |
+              install {{ item }} /bin/false
+              blacklist {{ item }}
+            owner: root
+            group: root
+            mode: "0600"
+          loop: "{{ cis_fs_modules_to_disable }}"

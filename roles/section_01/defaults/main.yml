@@ -1,0 +1,17 @@
+---
+# CIS Debian Linux 13 Benchmark v1.1.0, 1.1.1.11 (Manual).
+# Review mounts, dependencies and planned use before disabling any of these.
+# Set deb13cis_unused_filesystem_modules in inventory to the reviewed subset.
+# If all candidates are unused, set it to "{{ deb13cis_unused_filesystem_module_candidates }}".
+deb13cis_unused_filesystem_module_candidates:
+  - ceph
+  - cifs
+  - exfat
+  - ext
+  - fat
+  - fscache
+  - fuse
+  - gfs2
+  - nfs_common
+  - nfsd
+  - smbfs_common

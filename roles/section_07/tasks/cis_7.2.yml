@@ -1,3 +1,35 @@
 ---
 # CIS 7.2 Local User and Group Settings
-[]
+
+- name: "7.2.1 Ensure accounts in /etc/passwd use shadowed passwords"
+  when: deb13cis_7_2_1
+
+- name: "7.2.2 Ensure /etc/shadow password fields are not empty"
+  when: deb13cis_7_2_2
+
+- name: "7.2.3 Ensure all groups in /etc/passwd exist in /etc/group"
+  when: deb13cis_7_2_3
+
+- name: "7.2.4 Ensure shadow group is empty"
+  when: deb13cis_7_2_4
+
+- name: "7.2.5 Ensure no duplicate UIDs exist"
+  when: deb13cis_7_2_5
+
+- name: "7.2.6 Ensure no duplicate GIDs exist"
+  when: deb13cis_7_2_6
+
+- name: "7.2.7 Ensure no duplicate user names exist"
+  when: deb13cis_7_2_7
+
+- name: "7.2.8 Ensure no duplicate group names exist"
+  when: deb13cis_7_2_8
+
+- name: "7.2.9 Ensure local interactive user home directories are configured"
+  when: deb13cis_7_2_9
+
+- name: "7.2.10 Ensure local interactive user dot files access is configured"
+  when: deb13cis_7_2_10
+
+- name: "7.2.11 Ensure local interactive user dot directories access is configured"
+  when: deb13cis_7_2_11

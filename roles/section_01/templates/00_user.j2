@@ -1,0 +1,2 @@
+set superusers="{{ deb13cis_grub_user }}"
+password_pbkdf2 {{ deb13cis_grub_user }} {{ deb13cis_bootloader_password_hash }}

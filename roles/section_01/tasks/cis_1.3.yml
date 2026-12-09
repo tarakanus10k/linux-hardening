@@ -26,7 +26,7 @@
         regexp: ^([ \t]*(?:export[ \t]+)?GRUB_CMDLINE_LINUX(?:_DEFAULT)?[ \t]*=)([^\r\n]*?(?<=[ \t"']))?apparmor=0(?=[ \t"']|$)
         replace: '\1\2'
         validate: /bin/sh -n %s
-      loop: "{{ ['/etc/default/grub'] + cis_grub_dropins.files }}"
+      loop: "{{ ['/etc/default/grub'] + (cis_grub_dropins.files | map(attribute='path') | list) }}"
 
 - name: "1.3.1.4 Ensure kernel.apparmor_restrict_unprivileged_unconfined is enabled"
   when: deb13cis_1_3_1_4

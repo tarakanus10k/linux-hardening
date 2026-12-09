@@ -11,14 +11,15 @@
         dest: "/etc/grub.d/00_user"
         owner: root
         group: root
-        mode: 755
+        mode: 0755
 
     - name: "1.4.1 Ensure bootloader password is set | /etc/grub.d | 10"
       ansible.builtin.lineinfile:
         path: /etc/grub.d/10_linux
-        regexp: '(^CLASS="--class gnu-linux --class gnu --class os).*"$'
+        regexp: '^(CLASS="(?![^"]*\s--unrestricted(?:\s|"))[^"]*)"$'
         line: '\g<1> --unrestricted"'
         backrefs: true
+        validate: /bin/sh -n %s
 
 - name: "1.4.2 Ensure access to bootloader config is configured"
   when: deb13cis_1_4_2

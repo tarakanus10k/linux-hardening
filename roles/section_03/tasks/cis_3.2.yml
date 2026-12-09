@@ -1,3 +1,146 @@
 ---
 # CIS 3.2 Configure Network Kernel Modules
-[]
+
+- name: "3.2.1 Ensure atm kernel module is not available"
+  when: deb13cis_3_2_1
+  block:
+    - name: "3.2.1 Ensure atm kernel module is not available | unload atm module"
+      ansible.builtin.modprobe:
+        name: atm
+        state: absent
+
+    - name: "3.2.1 Ensure atm kernel module is not available | install atm /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-atm.conf"
+        regexp: "^(#)?install atm(\\s|$)"
+        line: "install atm /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.1 Ensure atm kernel module is not available | blacklist atm"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-atm.conf"
+        regexp: "^(#)?blacklist atm(\\s|$)"
+        line: "blacklist atm"
+        create: true
+        mode: 0600
+
+- name: "3.2.2 Ensure can kernel module is not available"
+  when: deb13cis_3_2_2
+  block:
+    - name: "3.2.2 Ensure can kernel module is not available | unload can module"
+      ansible.builtin.modprobe:
+        name: can
+        state: absent
+
+    - name: "3.2.2 Ensure can kernel module is not available | install can /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-can.conf"
+        regexp: "^(#)?install can(\\s|$)"
+        line: "install can /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.2 Ensure can kernel module is not available | blacklist can"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-can.conf"
+        regexp: "^(#)?blacklist can(\\s|$)"
+        line: "blacklist can"
+        create: true
+        mode: 0600
+
+- name: "3.2.3 Ensure dccp kernel module is not available"
+  when: deb13cis_3_2_3
+  block:
+    - name: "3.2.3 Ensure dccp kernel module is not available | unload dccp module"
+      ansible.builtin.modprobe:
+        name: dccp
+        state: absent
+
+    - name: "3.2.3 Ensure dccp kernel module is not available | install dccp /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-dccp.conf"
+        regexp: "^(#)?install dccp(\\s|$)"
+        line: "install dccp /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.3 Ensure dccp kernel module is not available | blacklist dccp"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-dccp.conf"
+        regexp: "^(#)?blacklist dccp(\\s|$)"
+        line: "blacklist dccp"
+        create: true
+        mode: 0600
+
+- name: "3.2.4 Ensure rds kernel module is not available"
+  when: deb13cis_3_2_4
+  block:
+    - name: "3.2.4 Ensure rds kernel module is not available | unload rds module"
+      ansible.builtin.modprobe:
+        name: rds
+        state: absent
+
+    - name: "3.2.4 Ensure rds kernel module is not available | install rds /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-rds.conf"
+        regexp: "^(#)?install rds(\\s|$)"
+        line: "install rds /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.4 Ensure rds kernel module is not available | blacklist rds"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-rds.conf"
+        regexp: "^(#)?blacklist rds(\\s|$)"
+        line: "blacklist rds"
+        create: true
+        mode: 0600
+
+- name: "3.2.5 Ensure sctp kernel module is not available"
+  when: deb13cis_3_2_5
+  block:
+    - name: "3.2.5 Ensure sctp kernel module is not available | unload sctp module"
+      ansible.builtin.modprobe:
+        name: sctp
+        state: absent
+
+    - name: "3.2.5 Ensure sctp kernel module is not available | install sctp /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-sctp.conf"
+        regexp: "^(#)?install sctp(\\s|$)"
+        line: "install sctp /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.5 Ensure sctp kernel module is not available | blacklist sctp"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-sctp.conf"
+        regexp: "^(#)?blacklist sctp(\\s|$)"
+        line: "blacklist sctp"
+        create: true
+        mode: 0600
+
+- name: "3.2.6 Ensure tipc kernel module is not available"
+  when: deb13cis_3_2_6
+  block:
+    - name: "3.2.6 Ensure tipc kernel module is not available | unload tipc module"
+      ansible.builtin.modprobe:
+        name: tipc
+        state: absent
+
+    - name: "3.2.6 Ensure tipc kernel module is not available | install tipc /bin/false"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-tipc.conf"
+        regexp: "^(#)?install tipc(\\s|$)"
+        line: "install tipc /bin/false"
+        create: true
+        mode: 0600
+
+    - name: "3.2.6 Ensure tipc kernel module is not available | blacklist tipc"
+      ansible.builtin.lineinfile:
+        path: "/etc/modprobe.d/60-tipc.conf"
+        regexp: "^(#)?blacklist tipc(\\s|$)"
+        line: "blacklist tipc"
+        create: true
+        mode: 0600

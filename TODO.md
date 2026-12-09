@@ -1,12 +1,13 @@
 # План реализации CIS Debian Linux 13 Benchmark v1.1.0
 
-Для 43 из 350 правил написаны задачи Ansible. Ниже перечислены 307 правил, для которых задач пока нет, и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+Для 76 из 350 правил написаны задачи Ansible. Ниже перечислены 274 правила без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
 
 ## Доработки существующих правил
 
-- [ ] 1.1.1 — подключить `cis_1.1.yml` в роли `section_01`, объявить зависимость `community.general` и сделать включение правил явным.
+- [ ] 1.1.1 — подключить `cis_1.1.yml` в роли `section_01` и сделать включение правил явным.
 - [ ] 1.3.1.2 и 1.4.1 — проверить генерацию и загрузку GRUB и активацию профилей AppArmor на Debian 13 после перезагрузки.
-- [ ] 1.3.1.4 — проверить приоритет постоянной настройки при внешних конфигурациях systemd-sysctl или UFW.
+- [ ] 1.3.1.4 и 3.3 — проверить приоритет постоянных настроек с более поздними файлами systemd-sysctl и настройками UFW. Проверить профили инвентаря для маршрутизаторов и асимметричной маршрутизации.
+- [ ] 3.2.1–3.2.6 — проверить выгрузку выбранных модулей на тестовом хосте Debian 13.
 - [ ] 5.1.1 — учитывать дополнительные пути из директив `Include`.
 - [ ] 5.1 — через `sshd -T` проверять эффективные значения CIS, в том числе с `-C` для применимых блоков `Match`. Учитывать приоритет существующих директив и откатывать правку, если итоговая конфигурация не прошла проверку.
 
@@ -173,43 +174,7 @@
 
 ### 3.2 Configure Network Kernel Modules
 
-- [ ] 3.2.1 Ensure atm kernel module is not available (Automated, стр. 407)
-- [ ] 3.2.2 Ensure can kernel module is not available (Automated, стр. 410)
-- [ ] 3.2.3 Ensure dccp kernel module is not available (Automated, стр. 413)
-- [ ] 3.2.4 Ensure rds kernel module is not available (Automated, стр. 416)
-- [ ] 3.2.5 Ensure sctp kernel module is not available (Automated, стр. 419)
-- [ ] 3.2.6 Ensure tipc kernel module is not available (Automated, стр. 422)
 - [ ] 3.2.7 Ensure unneeded network protocol kernel modules are not available (Manual, стр. 425)
-
-### 3.3 Configure Network Kernel Parameters
-
-- [ ] 3.3.1.1 Ensure net.ipv4.ip_forward is configured (Automated, стр. 433)
-- [ ] 3.3.1.2 Ensure net.ipv4.conf.all.forwarding is configured (Automated, стр. 437)
-- [ ] 3.3.1.3 Ensure net.ipv4.conf.default.forwarding is configured (Automated, стр. 441)
-- [ ] 3.3.1.4 Ensure net.ipv4.conf.all.send_redirects is configured (Automated, стр. 445)
-- [ ] 3.3.1.5 Ensure net.ipv4.conf.default.send_redirects is configured (Automated, стр. 449)
-- [ ] 3.3.1.6 Ensure net.ipv4.icmp_ignore_bogus_error_responses is configured (Automated, стр. 453)
-- [ ] 3.3.1.7 Ensure net.ipv4.icmp_echo_ignore_broadcasts is configured (Automated, стр. 457)
-- [ ] 3.3.1.8 Ensure net.ipv4.conf.all.accept_redirects is configured (Automated, стр. 461)
-- [ ] 3.3.1.9 Ensure net.ipv4.conf.default.accept_redirects is configured (Automated, стр. 465)
-- [ ] 3.3.1.10 Ensure net.ipv4.conf.all.secure_redirects is configured (Automated, стр. 469)
-- [ ] 3.3.1.11 Ensure net.ipv4.conf.default.secure_redirects is configured (Automated, стр. 473)
-- [ ] 3.3.1.12 Ensure net.ipv4.conf.all.rp_filter is configured (Automated, стр. 477)
-- [ ] 3.3.1.13 Ensure net.ipv4.conf.default.rp_filter is configured (Automated, стр. 481)
-- [ ] 3.3.1.14 Ensure net.ipv4.conf.all.accept_source_route is configured (Automated, стр. 485)
-- [ ] 3.3.1.15 Ensure net.ipv4.conf.default.accept_source_route is configured (Automated, стр. 489)
-- [ ] 3.3.1.16 Ensure net.ipv4.conf.all.log_martians is configured (Automated, стр. 493)
-- [ ] 3.3.1.17 Ensure net.ipv4.conf.default.log_martians is configured (Automated, стр. 497)
-- [ ] 3.3.1.18 Ensure net.ipv4.tcp_syncookies is configured (Automated, стр. 501)
-- [ ] 3.3.1.19 Ensure net.ipv4.conf.all.route_localnet is configured (Automated, стр. 505)
-- [ ] 3.3.2.1 Ensure net.ipv6.conf.all.forwarding is configured (Automated, стр. 511)
-- [ ] 3.3.2.2 Ensure net.ipv6.conf.default.forwarding is configured (Automated, стр. 515)
-- [ ] 3.3.2.3 Ensure net.ipv6.conf.all.accept_redirects is configured (Automated, стр. 519)
-- [ ] 3.3.2.4 Ensure net.ipv6.conf.default.accept_redirects is configured (Automated, стр. 523)
-- [ ] 3.3.2.5 Ensure net.ipv6.conf.all.accept_source_route is configured (Automated, стр. 527)
-- [ ] 3.3.2.6 Ensure net.ipv6.conf.default.accept_source_route is configured (Automated, стр. 531)
-- [ ] 3.3.2.7 Ensure net.ipv6.conf.all.accept_ra is configured (Automated, стр. 535)
-- [ ] 3.3.2.8 Ensure net.ipv6.conf.default.accept_ra is configured (Automated, стр. 539)
 
 ## 4 Host Based Firewall
 

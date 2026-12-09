@@ -100,7 +100,7 @@
   when: deb13cis_ipv4_sysctl
   notify: Load sysctl
   ansible.builtin.template:
-    src: "templates/debian13/60-ipv4_sysctl.conf.j2"
+    src: "60-ipv4_sysctl.conf.j2"
     dest: "/etc/sysctl.d/60-ipv4_sysctl.conf"
     owner: root
     group: root
@@ -150,7 +150,7 @@
   when: deb13cis_ipv6_sysctl
   notify: Load sysctl
   ansible.builtin.template:
-    src: "templates/debian13/60-ipv6_sysctl.conf.j2"
+    src: "60-ipv6_sysctl.conf.j2"
     dest: "/etc/sysctl.d/60-ipv6_sysctl.conf"
     owner: root
     group: root

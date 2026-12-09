@@ -1,6 +1,16 @@
 # План реализации CIS Debian Linux 13 Benchmark v1.1.0
 
-Для 76 из 350 правил написаны задачи Ansible. Ниже перечислены 274 правила без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+Для 81 из 350 правил написаны задачи Ansible. Ниже перечислены 269 правил без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+
+## Задачи, добавленные в `c38cd69`
+
+- [x] 5.2.1 Ensure sudo is installed (Automated, стр. 618)
+- [x] 6.2.1.1 Ensure auditd packages are installed (Automated, стр. 816)
+- [x] 6.2.1.2 Ensure auditd service is enabled and active (Automated, стр. 818)
+- [x] 6.2.1.3 Ensure auditing for processes that start prior to auditd is enabled (Automated, стр. 820)
+- [x] 6.2.1.4 Ensure audit_backlog_limit is configured (Automated, стр. 822)
+
+Отметка означает, что задача появилась в репозитории. Доработки и проверки указаны ниже.
 
 ## Доработки существующих правил
 
@@ -10,6 +20,8 @@
 - [ ] 3.2.1–3.2.6 — проверить выгрузку выбранных модулей на тестовом хосте Debian 13.
 - [ ] 5.1.1 — учитывать дополнительные пути из директив `Include`.
 - [ ] 5.1 — через `sshd -T` проверять эффективные значения CIS, в том числе с `-C` для применимых блоков `Match`. Учитывать приоритет существующих директив и откатывать правку, если итоговая конфигурация не прошла проверку.
+- [ ] 5.2.1 и 6.2.1 — подключить новые задачи через `tasks/main.yml` соответствующих ролей и проверить запуск с нужными флагами.
+- [ ] 6.2.1.3–6.2.1.4 — обновлять уже заданные `audit=0` и слишком низкий `audit_backlog_limit`. Для 6.2.1.4 использовать собственный флаг `deb13cis_6_2_1_4`.
 
 ## 1 Initial Setup
 
@@ -200,7 +212,6 @@
 
 ### 5.2 Configure privilege escalation
 
-- [ ] 5.2.1 Ensure sudo is installed (Automated, стр. 618)
 - [ ] 5.2.2 Ensure sudo commands use pty (Automated, стр. 621)
 - [ ] 5.2.3 Ensure sudo log file exists (Automated, стр. 624)
 - [ ] 5.2.4 Ensure users must provide password for escalation (Automated, стр. 627)
@@ -282,10 +293,6 @@
 
 ### 6.2 System Auditing
 
-- [ ] 6.2.1.1 Ensure auditd packages are installed (Automated, стр. 816)
-- [ ] 6.2.1.2 Ensure auditd service is enabled and active (Automated, стр. 818)
-- [ ] 6.2.1.3 Ensure auditing for processes that start prior to auditd is enabled (Automated, стр. 820)
-- [ ] 6.2.1.4 Ensure audit_backlog_limit is configured (Automated, стр. 822)
 - [ ] 6.2.2.1 Ensure audit log storage size is configured (Automated, стр. 825)
 - [ ] 6.2.2.2 Ensure audit logs are not automatically deleted (Automated, стр. 827)
 - [ ] 6.2.2.3 Ensure system is disabled when audit logs are full (Automated, стр. 829)

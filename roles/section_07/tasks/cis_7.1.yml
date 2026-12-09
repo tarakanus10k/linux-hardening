@@ -76,7 +76,7 @@
 - name: "7.1.10 Ensure access to /etc/security/opasswd is configured"
   when: deb13cis_7_1_10
   ansible.builtin.file:
-    path: {{ item }}
+    path: "{{ item }}"
     owner: root
     group: root
     mode: 0600

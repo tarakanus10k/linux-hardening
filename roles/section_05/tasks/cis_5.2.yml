@@ -1,3 +1,25 @@
 ---
 # CIS 5.2 Configure privilege escalation
-[]
+
+- name: "5.2.1 Ensure sudo is installed"
+  when: deb13cis_5_2_1
+  block:
+    - name: "5.2.1 Ensure sudo is installed | sudo"
+      when: deb13cis_5_2_1_sudo
+      ansible.builtin.package:
+        name: sudo
+        state: present
+
+    - name: "5.2.1 Ensure sudo is installed | sudo-rs"
+      when: deb13cis_5_2_1_sudo_rs
+      ansible.builtin.package:
+        name: sudo-rs
+        state: present
+
+    - name: "5.2.1 Ensure sudo is installed | libsss-sudo"
+      when: deb13cis_5_2_1_libsss_sudo
+      ansible.builtin.package:
+        name:
+          - libsss-sudo
+          - sssd
+        state: present

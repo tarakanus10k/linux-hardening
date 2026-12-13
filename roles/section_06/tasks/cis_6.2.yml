@@ -27,7 +27,7 @@
     backrefs: true
 
 - name: "6.2.1.4 Ensure audit_backlog_limit is configured"
-  when: deb13cis_6_2_1_3
+  when: deb13cis_6_2_1_4
   notify: Update grub
   ansible.builtin.lineinfile:
     path: /etc/default/grub

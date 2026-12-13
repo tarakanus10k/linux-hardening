@@ -1,6 +1,15 @@
 # План реализации CIS Debian Linux 13 Benchmark v1.1.0
 
-Для 81 из 350 правил написаны задачи Ansible. Ниже перечислены 269 правил без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+Для 87 из 350 правил написаны задачи Ansible. Ниже перечислены 263 правила без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+
+## Задачи, добавленные в `f3f6388`
+
+- [x] 5.1.3 Ensure access to SSH private host key files is configured (Automated, стр. 564)
+- [x] 5.1.4 Ensure access to SSH public host key files is configured (Automated, стр. 567)
+- [x] 5.1.6 Ensure sshd Banner is configured (Automated, стр. 573)
+- [x] 5.2.2 Ensure sudo commands use pty (Automated, стр. 621)
+- [x] 5.2.3 Ensure sudo log file exists (Automated, стр. 624)
+- [x] 5.2.6 Ensure sudo timestamp_timeout is configured (Automated, стр. 631)
 
 ## Задачи, добавленные в `c38cd69`
 
@@ -20,7 +29,10 @@
 - [ ] 3.2.1–3.2.6 — проверить выгрузку выбранных модулей на тестовом хосте Debian 13.
 - [ ] 5.1.1 — учитывать дополнительные пути из директив `Include`.
 - [ ] 5.1 — через `sshd -T` проверять эффективные значения CIS, в том числе с `-C` для применимых блоков `Match`. Учитывать приоритет существующих директив и откатывать правку, если итоговая конфигурация не прошла проверку.
-- [ ] 5.2.1 и 6.2.1 — подключить новые задачи через `tasks/main.yml` соответствующих ролей и проверить запуск с нужными флагами.
+- [ ] 5.1.6 — проверить наличие и содержимое `/etc/issue.net` и согласовать имя обработчика с ролью SSH.
+- [ ] 5.2.2 — исправить путь на `/etc/sudoers`, вынести поиск из вложенного `find`, зарегистрировать результат на уровне задачи и передавать `item` в `replace`. Проверить случай без совпадений.
+- [ ] 5.2.6 — согласовать флаг с `deb13cis_5_2_6`, сохранять префикс `Defaults` при замене и проверять результат через `visudo`.
+- [ ] 5.2 и 6.2.1 — подключить новые задачи через `tasks/main.yml` соответствующих ролей и проверить запуск с нужными флагами.
 - [ ] 6.2.1.3–6.2.1.4 — обновлять уже заданные `audit=0` и слишком низкий `audit_backlog_limit`. Для 6.2.1.4 использовать собственный флаг `deb13cis_6_2_1_4`.
 
 ## 1 Initial Setup
@@ -202,9 +214,6 @@
 
 ### 5.1 Configure SSH Server
 
-- [ ] 5.1.3 Ensure access to SSH private host key files is configured (Automated, стр. 564)
-- [ ] 5.1.4 Ensure access to SSH public host key files is configured (Automated, стр. 567)
-- [ ] 5.1.6 Ensure sshd Banner is configured (Automated, стр. 573)
 - [ ] 5.1.7 Ensure sshd Ciphers are configured (Automated, стр. 575)
 - [ ] 5.1.13 Ensure sshd KexAlgorithms is configured (Automated, стр. 589)
 - [ ] 5.1.14 Ensure sshd post-quantum cryptography key exchange algorithms are configured (Manual, стр. 592)
@@ -212,11 +221,8 @@
 
 ### 5.2 Configure privilege escalation
 
-- [ ] 5.2.2 Ensure sudo commands use pty (Automated, стр. 621)
-- [ ] 5.2.3 Ensure sudo log file exists (Automated, стр. 624)
 - [ ] 5.2.4 Ensure users must provide password for escalation (Automated, стр. 627)
 - [ ] 5.2.5 Ensure re-authentication for privilege escalation is not disabled globally (Automated, стр. 629)
-- [ ] 5.2.6 Ensure sudo timestamp_timeout is configured (Automated, стр. 631)
 - [ ] 5.2.7 Ensure access to the su command is restricted (Automated, стр. 633)
 
 ### 5.3 Pluggable Authentication Modules

@@ -33,6 +33,44 @@
     group: root
     mode: 0700
 
+- name: "5.1.3 Ensure access to SSH private host key files is configured"
+  when: deb13cis_5_1_3
+  block:
+    - name: "5.1.3 Ensure access to SSH private host key files is configured | find keys"
+      ansible.builtin.find:
+        paths: /etc/ssh/
+        patterns: 'ssh_host_*_key'
+        recurse: true
+        file_type: any
+      register: discovered_ssh_private_host_key
+    
+    - name: "5.1.3 Ensure access to SSH private host key files is configured | change permissions"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        owner: root
+        group: root
+        mode: 0600
+      loop: "{{ discovered_ssh_private_host_key.files }}"
+
+- name: "5.1.4 Ensure access to SSH public host key files is configured"
+  when: deb13cis_5_1_4
+  block:
+    - name: "5.1.4 Ensure access to SSH public host key files is configured | find keys"
+      ansible.builtin.find:
+        paths: /etc/ssh/
+        patterns: 'ssh_host_*_key'
+        recurse: true
+        file_type: any
+      register: discovered_ssh_private_host_key
+    
+    - name: "5.1.4 Ensure access to SSH public host key files is configured | change permissions"
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        owner: root
+        group: root
+        mode: 0644
+      loop: "{{ discovered_ssh_private_host_key.files }}"
+
 - name: "5.1.5 Ensure sshd access is configured"
   when: deb13cis_5_1_5
   notify: Restart sshd
@@ -52,6 +90,19 @@
     mode: 0600
     validate: /usr/sbin/sshd -t -f %s
   loop: "{{ cis_ssh_config }}"
+
+- name: "5.1.6 Ensure sshd Banner is configured"
+  when: deb13cis_5_1_6
+  notify: Restart sshd
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config.d/60-sshd_access.conf
+    regexp: '(?i)^\s*#?\s*Banner\b'
+    line: Banner /etc/issue.net
+    create: true
+    owner: root
+    group: root
+    mode: 0600
+    validate: /usr/sbin/sshd -t -f %s
 
 - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured"
   when: deb13cis_5_1_8

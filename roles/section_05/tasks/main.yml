@@ -1,0 +1,8 @@
+---
+- name: Apply SSH server rules
+  ansible.builtin.import_tasks: cis_5.1.yml
+  become: true
+
+- name: Apply privilege escalation rules
+  ansible.builtin.import_tasks: cis_5.2.yml
+  become: true

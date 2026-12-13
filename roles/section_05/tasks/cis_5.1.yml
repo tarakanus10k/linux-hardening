@@ -58,7 +58,7 @@
     - name: "5.1.4 Ensure access to SSH public host key files is configured | find keys"
       ansible.builtin.find:
         paths: /etc/ssh/
-        patterns: 'ssh_host_*_key'
+        patterns: 'ssh_host_*_key.pub'
         recurse: true
         file_type: any
       register: discovered_ssh_private_host_key

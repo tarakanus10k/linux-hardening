@@ -94,15 +94,25 @@
 - name: "5.1.6 Ensure sshd Banner is configured"
   when: deb13cis_5_1_6
   notify: Restart sshd
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-    regexp: '(?i)^\s*#?\s*Banner\b'
-    line: Banner /etc/issue.net
-    create: true
-    owner: root
-    group: root
-    mode: 0600
-    validate: /usr/sbin/sshd -t -f %s
+  block:
+    - name: "5.1.6 Ensure sshd Banner is configured | set"
+      ansible.builtin.lineinfile:
+        path: /etc/ssh/sshd_config.d/60-sshd_access.conf
+        regexp: '(?i)^\s*#?\s*Banner\b'
+        line: Banner /etc/issue.net
+        create: true
+        owner: root
+        group: root
+        mode: 0600
+        validate: /usr/sbin/sshd -t -f %s
+
+    - name: "5.1.6 Ensure sshd Banner is configured | add text in /etc/issue.net"
+      ansible.builtin.template:
+        src: "issue.net.j2"
+        path: "/etc/issue.net"
+        owner: root
+        group: root
+        mode: 0644
 
 - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured"
   when: deb13cis_5_1_8

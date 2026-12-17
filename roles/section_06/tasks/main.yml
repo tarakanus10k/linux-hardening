@@ -1,4 +1,0 @@
----
-- name: Apply system auditing rules
-  ansible.builtin.import_tasks: cis_6.2.yml
-  become: true

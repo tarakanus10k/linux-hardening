@@ -2,7 +2,7 @@
 # CIS 6.2 System Auditing
 
 - name: "6.2.1.1 Ensure auditd packages are installed"
-  when: deb13cis_6_2_1_1 | default(false) | bool
+  when: deb13cis_6_2_1_1
   ansible.builtin.package:
     name:
       - auditd
@@ -10,65 +10,27 @@
     state: present
 
 - name: "6.2.1.2 Ensure auditd service is enabled and active"
-  when: deb13cis_6_2_1_2 | default(false) | bool
+  when: deb13cis_6_2_1_2
   ansible.builtin.systemd:
     name: auditd
     state: started
     masked: false
     enabled: true
 
-- name: "6.2.1.3 and 6.2.1.4 Configure early auditing and the audit backlog"
-  vars:
-    cis_early_audit: "{{ deb13cis_6_2_1_3 | default(false) | bool }}"
-    cis_audit_backlog: "{{ deb13cis_6_2_1_4 | default(false) | bool }}"
-    cis_backlog_limit: "{{ deb13cis_audit_back_log_limit | default(8192) }}"
-  when: cis_early_audit or cis_audit_backlog
-  block:
-    - name: "6.2.1.4 Require an audit backlog of at least 8192 records"
-      ansible.builtin.assert:
-        that:
-          - cis_backlog_limit | string is match('^[1-9][0-9]*\Z')
-          - cis_backlog_limit | int >= 8192
-      when: cis_audit_backlog
+- name: "6.2.1.3 Ensure auditing for processes that start prior to auditd is enabled"
+  when: deb13cis_6_2_1_3
+  notify: Update grub
+  ansible.builtin.lineinfile:
+    path: "/etc/default/grub"
+    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit=\d).)*?)"$'
+    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit=1"
+    backrefs: true
 
-    - name: Ensure the GRUB defaults directory exists
-      ansible.builtin.file:
-        path: /etc/default/grub.d
-        state: directory
-        owner: root
-        group: root
-        mode: '0755'
-
-    - name: Apply each enabled audit parameter to all Linux boot entries
-      ansible.builtin.blockinfile:
-        path: /etc/default/grub.d/99-cis-audit.cfg
-        create: true
-        owner: root
-        group: root
-        mode: '0644'
-        marker: "# {mark} CIS {{ item.rule }}"
-        block: |
-          {% if item.key == 'audit_backlog_limit' and deb13cis_audit_back_log_limit is undefined %}
-          # Preserve any existing queue larger than the CIS minimum.
-          cis_limit="$(printf '%s\n' "${GRUB_CMDLINE_LINUX-} ${GRUB_CMDLINE_LINUX_DEFAULT-}" |
-            awk -v limit={{ item.value }} '{
-              for (i = 1; i <= NF; i++) {
-                if ($i ~ /^audit_backlog_limit=[0-9]+$/) {
-                  split($i, arg, "=")
-                  if (arg[2] + 0 > limit) limit = arg[2]
-                }
-              }
-            } END { print limit }')"
-          {% else %}
-          cis_limit={{ item.value }}
-          {% endif %}
-          GRUB_CMDLINE_LINUX="$(printf '%s\n' "${GRUB_CMDLINE_LINUX-}" | sed -E ':again; s/(^|[[:blank:]]){{ item.key }}=[^[:blank:]]+([[:blank:]]|$)/\1/; t again')"
-          GRUB_CMDLINE_LINUX_DEFAULT="$(printf '%s\n' "${GRUB_CMDLINE_LINUX_DEFAULT-}" | sed -E ':again; s/(^|[[:blank:]]){{ item.key }}=[^[:blank:]]+([[:blank:]]|$)/\1/; t again')"
-          GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} {{ item.key }}=$cis_limit"
-          unset cis_limit
-        validate: /bin/sh -n %s
-      loop:
-        - { rule: '6.2.1.3', key: audit, value: 1, enabled: "{{ cis_early_audit }}" }
-        - { rule: '6.2.1.4', key: audit_backlog_limit, value: "{{ cis_backlog_limit }}", enabled: "{{ cis_audit_backlog }}" }
-      when: item.enabled
-      notify: Update grub
+- name: "6.2.1.4 Ensure audit_backlog_limit is configured"
+  when: deb13cis_6_2_1_4
+  notify: Update grub
+  ansible.builtin.lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
+    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
+    backrefs: true

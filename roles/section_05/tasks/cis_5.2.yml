@@ -2,7 +2,7 @@
 # CIS 5.2 Configure privilege escalation
 
 - name: "5.2.1 Ensure sudo is installed"
-  when: deb13cis_5_2_1 | default(false) | bool
+  when: deb13cis_5_2_1
   block:
     - name: "5.2.1 Ensure sudo is installed | sudo"
       when: deb13cis_5_2_1_sudo
@@ -25,7 +25,7 @@
         state: present
 
 - name: "5.2.2 Ensure sudo commands use pty"
-  when: deb13cis_5_2_2 | default(false) | bool
+  when: deb13cis_5_2_2
   block:
     - name: "5.2.2 Ensure sudo commands use pty | set use_pty"
       ansible.builtin.lineinfile:
@@ -54,7 +54,7 @@
       loop: "{{ discovered_sudo_no_use_pty.stdout_lines }}"
 
 - name: "5.2.3 Ensure sudo log file exists"
-  when: deb13cis_5_2_3 | default(false) | bool
+  when: deb13cis_5_2_3
   ansible.builtin.lineinfile:
     path: /etc/sudoers
     regexp: ^Defaults\s*logfile=
@@ -62,48 +62,31 @@
     validate: '/usr/sbin/visudo -cf %s'
 
 - name: "5.2.6 Ensure sudo timestamp_timeout is configured"
-  when: deb13cis_5_2_6 | default(deb13cis_rule_5_2_6 | default(false)) | bool
-  vars:
-    cis_sudo_timeout: "{{ sudo_timestamp_timeout | default(15) }}"
-    # Keep compliant timeouts unless an explicit site policy overrides them.
-    cis_sudo_keep: '0*(?:(?:[0-9]|1[0-4])(?:[.][0-9]+)?|15(?:[.]0+)?)(?=[ \t,#]|$)'
-    cis_sudo_files: "{{ ['/etc/sudoers'] + (cis_sudo_dropins.files | map(attribute='path') | list) }}"
+  when: deb13cis_rule_5_2_6
   block:
-    - name: Require a sudo timeout between zero and fifteen minutes
-      ansible.builtin.assert:
-        that:
-          - cis_sudo_timeout | string is match('^[0-9]+(?:[.][0-9]+)?\Z')
-          - cis_sudo_timeout | float <= 15
-
-    - name: Find sudoers drop-ins accepted by includedir
-      ansible.builtin.find:
-        paths: /etc/sudoers.d
-        file_type: file
-        excludes: ['*.*', '*~']
-      register: cis_sudo_dropins
-
-    - name: Check for an explicit global timeout, ignoring comments and scoped Defaults
-      ansible.builtin.command:
-        argv: >-
-          {{ ['grep', '-El', '^[[:blank:]]*Defaults[[:blank:]]+([^#]*,[[:blank:]]*)?timestamp_timeout[[:blank:]]*=', '--']
-             + cis_sudo_files }}
-      register: cis_sudo_global_timeout
-      failed_when: cis_sudo_global_timeout.rc not in [0, 1]
+    - name: "5.2.6 | files with timestamp_timeout"
+      ansible.builtin.shell: |
+        set -o pipefail
+        grep -is 'timestamp_timeout' /etc/sudoers /etc/sudoers.d/* | cut -d":" -f1 | uniq | sort
+      args:
+        executable: /bin/bash
       changed_when: false
-      check_mode: false
+      failed_when: false
+      register: discovered_sudo_timeout_files
 
-    - name: Update existing global and scoped timeouts without changing other options
-      ansible.builtin.replace:
-        path: "{{ item }}"
-        regexp: '^([ \t]*Defaults(?:[:@!>][^#\n]+?)?[ \t]+(?:[^#\n]*?,[ \t]*)?timestamp_timeout[ \t]*=[ \t]*){% if sudo_timestamp_timeout is undefined %}(?!{{ cis_sudo_keep }}){% endif %}-?[0-9]+(?:[.][0-9]+)?(?=[ \t,#]|$)'
-        replace: '\g<1>{{ cis_sudo_timeout }}'
-        validate: /usr/sbin/visudo -cf %s
-      loop: "{{ cis_sudo_files }}"
-
-    - name: Add a global timeout if none is configured
+    - name: "5.2.6 | change timestamp_timeout if == 0"
+      when: discovered_sudo_timeout_files.stdout | length == 0
       ansible.builtin.lineinfile:
         path: /etc/sudoers
-        line: "Defaults timestamp_timeout={{ cis_sudo_timeout }}"
-        insertbefore: BOF
-        validate: /usr/sbin/visudo -cf %s
-      when: cis_sudo_global_timeout.rc == 1
+        regexp: '^Defaults timestamp_timeout='
+        line: "Defaults timestamp_timeout={{ sudo_timestamp_timeout }}"
+        validate: '/usr/sbin/visudo -cf %s'
+
+    - name: "5.2.6 | change timestamp_timeout if >= 1"
+      when: discovered_sudo_timeout_files.stdout | length > 0
+      ansible.builtin.replace:
+        path: "{{ item }}"
+        regexp: '^([ \t]*Defaults[^#\n]*timestamp_timeout[ \t]*=[ \t]*)-?[0-9.]+'
+        replace: 'timestamp_timeout={{ sudo_timestamp_timeout }}'
+        validate: '/usr/sbin/visudo -cf %s'
+      loop: "{{ discovered_sudo_timeout_files.stdout_lines }}"

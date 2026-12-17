@@ -21,16 +21,16 @@
   when: deb13cis_6_2_1_3
   notify: Update grub
   ansible.builtin.lineinfile:
-    path: "/etc/default/grub"
-    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit=\d).)*?)"$'
-    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit=1"
+    path: "/etc/default/grub.d/40-custom.cfg"
+    regexp: '^GRUB_CMDLINE_LINUX="((?:(?!audit=\d).)*?)"$'
+    line: GRUB_CMDLINE_LINUX="\1 audit=1"
     backrefs: true
 
 - name: "6.2.1.4 Ensure audit_backlog_limit is configured"
   when: deb13cis_6_2_1_4
   notify: Update grub
   ansible.builtin.lineinfile:
-    path: /etc/default/grub
-    regexp: '^GRUB_CMDLINE_LINUX_DEFAULT="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
-    line: GRUB_CMDLINE_LINUX_DEFAULT="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
+    path: "/etc/default/grub.d/40-custom.cfg"
+    regexp: '^GRUB_CMDLINE_LINUX="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
+    line: GRUB_CMDLINE_LINUX="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
     backrefs: true

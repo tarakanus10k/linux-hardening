@@ -1,0 +1,25 @@
+---
+# CIS 5.1 Configure SSH Server
+deb13cis_5_1_1: false
+deb13cis_5_1_2: false
+deb13cis_5_1_3: false
+deb13cis_5_1_4: false
+deb13cis_5_1_5: false
+deb13cis_5_1_6: false
+deb13cis_5_1_8: false
+deb13cis_5_1_9: false
+deb13cis_5_1_10: false
+deb13cis_5_1_11: false
+deb13cis_5_1_12: false
+deb13cis_5_1_15: false
+deb13cis_5_1_16: false
+deb13cis_5_1_18: false
+deb13cis_5_1_19: false
+deb13cis_5_1_20: false
+deb13cis_5_1_21: false
+deb13cis_5_1_22: false
+deb13cis_5_1_23: false
+deb13cis_5_1_24: false
+
+deb13cis_sshd_banner: Authorized users only. All activity may be monitored and reported.
+deb13cis_sshd_match_contexts: []

@@ -17,70 +17,116 @@
     masked: false
     enabled: true
 
+- name: "6.2.1 | ensure GRUB defaults directory exists"
+  when: deb13cis_6_2_1_3 or deb13cis_6_2_1_4
+  ansible.builtin.file:
+    path: /etc/default/grub.d
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+
 - name: "6.2.1.3 Ensure auditing for processes that start prior to auditd is enabled"
   when: deb13cis_6_2_1_3
   notify: Update grub
-  ansible.builtin.lineinfile:
-    path: "/etc/default/grub.d/40-custom.cfg"
-    regexp: '^GRUB_CMDLINE_LINUX="((?:(?!audit=\d).)*?)"$'
-    line: GRUB_CMDLINE_LINUX="\1 audit=1"
-    backrefs: true
+  ansible.builtin.blockinfile:
+    path: /etc/default/grub.d/40-custom.cfg
+    create: true
+    marker: "# {mark} CIS 6.2.1.3"
+    block: |
+      {% for var in ['GRUB_CMDLINE_LINUX', 'GRUB_CMDLINE_LINUX_DEFAULT'] %}
+      {{ var }}="$(printf '%s\n' "${{ '{' ~ var ~ '-}' }}" | sed -E ':a; s/(^|[[:blank:]])audit=[^[:blank:]]+([[:blank:]]|$)/\1/; ta')"
+      {% endfor %}
+      GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} audit=1"
+    validate: /bin/sh -n %s
 
 - name: "6.2.1.4 Ensure audit_backlog_limit is configured"
   when: deb13cis_6_2_1_4
-  notify: Update grub
-  ansible.builtin.lineinfile:
-    path: "/etc/default/grub.d/40-custom.cfg"
-    regexp: '^GRUB_CMDLINE_LINUX="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
-    line: GRUB_CMDLINE_LINUX="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
-    backrefs: true
+  block:
+    - name: "6.2.1.4 Ensure audit_backlog_limit is configured | check limit"
+      ansible.builtin.assert:
+        that:
+          - deb13cis_audit_back_log_limit | string is match('^[1-9][0-9]*\Z')
+          - deb13cis_audit_back_log_limit | int >= 8192
+
+    - name: "6.2.1.4 Ensure audit_backlog_limit is configured | set limit"
+      notify: Update grub
+      ansible.builtin.blockinfile:
+        path: /etc/default/grub.d/40-custom.cfg
+        create: true
+        marker: "# {mark} CIS 6.2.1.4"
+        block: |
+          # Keep a larger queue already configured by the administrator.
+          cis_limit="$(printf '%s\n' '{{ deb13cis_audit_back_log_limit }}' "${GRUB_CMDLINE_LINUX-}" "${GRUB_CMDLINE_LINUX_DEFAULT-}" |
+            awk 'NR == 1 { limit = $1 }
+              { for (i = 1; i <= NF; i++) if ($i ~ /^audit_backlog_limit=[0-9]+$/) {
+                  split($i, a, "=")
+                  if (a[2] + 0 > limit) limit = a[2]
+              } }
+              END { print limit }')"
+          {% for var in ['GRUB_CMDLINE_LINUX', 'GRUB_CMDLINE_LINUX_DEFAULT'] %}
+          {{ var }}="$(printf '%s\n' "${{ '{' ~ var ~ '-}' }}" | sed -E ':a; s/(^|[[:blank:]])audit_backlog_limit=[^[:blank:]]+([[:blank:]]|$)/\1/; ta')"
+          {% endfor %}
+          GRUB_CMDLINE_LINUX="${GRUB_CMDLINE_LINUX} audit_backlog_limit=$cis_limit"
+          unset cis_limit
+        validate: /bin/sh -n %s
+
+- name: "6.2.2 Ensure audit log settings comply with site policy"
+  when: deb13cis_6_2_2_1 or deb13cis_6_2_2_3 or deb13cis_6_2_2_4
+  ansible.builtin.assert:
+    that:
+      - not deb13cis_6_2_2_1 or auditd_max_log_file_size | string is match('^[1-9][0-9]*\Z')
+      - not deb13cis_6_2_2_3 or auditd_disk_full_action | lower in ['halt', 'single']
+      - not deb13cis_6_2_2_3 or auditd_disk_error_action | lower in ['syslog', 'single', 'halt']
+      - not deb13cis_6_2_2_4 or auditd_space_left_action is match('(?i)^(email|exec +/\S+|single|halt)\Z')
+      - not deb13cis_6_2_2_4 or auditd_admin_space_left_action | lower in ['single', 'halt']
 
 - name: "6.2.2.1 Ensure audit log storage size is configured"
   when: deb13cis_6_2_2_1
-  notify: Restart auditd
+  notify: Reload auditd
   ansible.builtin.lineinfile:
     path: /etc/audit/auditd.conf
-    regexp: ^max_log_file\s*=
+    regexp: '(?i)^\s*max_log_file\s*='
     line: "max_log_file = {{ auditd_max_log_file_size }}"
 
 - name: "6.2.2.2 Ensure audit logs are not automatically deleted"
   when: deb13cis_6_2_2_2
-  notify: Restart auditd
+  notify: Reload auditd
   ansible.builtin.lineinfile:
     path: /etc/audit/auditd.conf
-    regexp: ^max_log_file_action\s*=
+    regexp: '(?i)^\s*max_log_file_action\s*='
     line: "max_log_file_action = keep_logs"
 
 - name: "6.2.2.3 Ensure system is disabled when audit logs are full"
   when: deb13cis_6_2_2_3
-  notify: Restart auditd
+  notify: Reload auditd
   block:
     - name: "6.2.2.3 Ensure system is disabled when audit logs are full | disk_full_action"
       ansible.builtin.lineinfile:
         path: /etc/audit/auditd.conf
-        regexp: ^disk_full_action\s*=
+        regexp: '(?i)^\s*disk_full_action\s*='
         line: disk_full_action = {{ auditd_disk_full_action }}
 
     - name: "6.2.2.3 Ensure system is disabled when audit logs are full | disk_error_action"
       ansible.builtin.lineinfile:
         path: /etc/audit/auditd.conf
-        regexp: ^disk_error_action\s*=
+        regexp: '(?i)^\s*disk_error_action\s*='
         line: disk_error_action = {{ auditd_disk_error_action }}
 
 - name: "6.2.2.4 Ensure system warns when audit logs are low on space"
   when: deb13cis_6_2_2_4
-  notify: Restart auditd
+  notify: Reload auditd
   block:
     - name: "6.2.2.4 Ensure system warns when audit logs are low on space | space_left_action"
       ansible.builtin.lineinfile:
         path: /etc/audit/auditd.conf
-        regexp: ^space_left_action\s*=
+        regexp: '(?i)^\s*space_left_action\s*='
         line: space_left_action = {{ auditd_space_left_action }}
 
     - name: "6.2.2.4 Ensure system warns when audit logs are low on space | admin_space_left_action"
       ansible.builtin.lineinfile:
         path: /etc/audit/auditd.conf
-        regexp: ^admin_space_left_action\s*=
+        regexp: '(?i)^\s*admin_space_left_action\s*='
         line: admin_space_left_action = {{ auditd_admin_space_left_action }}
 
 - name: "6.2.3.1 Ensure modification of the /etc/sudoers file is collected"
@@ -95,6 +141,34 @@
 
 - name: "6.2.3.3 Ensure events that modify the sudo log file are collected"
   when: deb13cis_6_2_3_3
+  block:
+    - name: "6.2.3.3 | read sudoers defaults"
+      ansible.builtin.command: cvtsudoers -f json -s aliases,privileges /etc/sudoers
+      register: discovered_sudo_defaults
+      changed_when: false
+      check_mode: false
+      no_log: true
+
+    - name: "6.2.3.3 | find configured sudo log files"
+      ansible.builtin.set_fact:
+        auditd_sudo_log_files: >-
+          {{ (discovered_sudo_defaults.stdout | from_json).Defaults | default([])
+             | map(attribute='Options') | flatten | selectattr('logfile', 'defined')
+             | map(attribute='logfile') | unique(case_sensitive=true) | list }}
+
+    - name: "6.2.3.3 | check sudo log file paths"
+      ansible.builtin.assert:
+        that:
+          - auditd_sudo_log_files | length > 0
+          - auditd_sudo_log_files | reject('match', '^/[^#\s]+\Z') | list | length == 0
+        fail_msg: Configure a sudo log file as described in CIS 5.2.3.
+
+    - name: "6.2.3.3 | update audit rules"
+      ansible.builtin.set_fact:
+        update_audit_template: true
+
+- name: "6.2.3.4 Ensure events that modify date and time information are collected"
+  when: deb13cis_6_2_3_4
   ansible.builtin.set_fact:
     update_audit_template: true
 
@@ -113,6 +187,19 @@
   ansible.builtin.set_fact:
     update_audit_template: true
 
+- name: "6.2.3 | find network configuration paths"
+  when: deb13cis_6_2_3_8 or deb13cis_6_2_3_9
+  ansible.builtin.stat:
+    path: "{{ item }}"
+    get_checksum: false
+    get_mime: false
+  loop:
+    - /etc/network/interfaces
+    - /etc/network/interfaces.d
+    - /etc/netplan
+    - /etc/NetworkManager
+  register: discovered_audit_network_paths
+
 - name: "6.2.3.8 Ensure events that modify the system's network environment are collected"
   when: deb13cis_6_2_3_8
   ansible.builtin.set_fact:
@@ -123,10 +210,48 @@
   ansible.builtin.set_fact:
     update_audit_template: true
 
+- name: "6.2.3 | read UID_MIN from /etc/login.defs"
+  when: >-
+    deb13cis_6_2_3_10 or deb13cis_6_2_3_11 or
+    deb13cis_6_2_3_18 or deb13cis_6_2_3_19 or deb13cis_6_2_3_20 or deb13cis_6_2_3_21 or
+    deb13cis_6_2_3_24 or deb13cis_6_2_3_25 or deb13cis_6_2_3_27 or deb13cis_6_2_3_28 or
+    deb13cis_6_2_3_29 or deb13cis_6_2_3_30 or deb13cis_6_2_3_31 or deb13cis_6_2_3_32 or deb13cis_6_2_3_33
+  ansible.builtin.command: awk '$1 == "UID_MIN" {print $2}' /etc/login.defs
+  register: discovered_uid_min
+  changed_when: false
+  check_mode: false
+  failed_when: discovered_uid_min.rc != 0 or discovered_uid_min.stdout is not match('^[1-9][0-9]*\Z')
+
 - name: "6.2.3.10 Ensure use of privileged commands are collected"
   when: deb13cis_6_2_3_10
-  ansible.builtin.set_fact:
-    update_audit_template: true
+  block:
+    - name: "6.2.3.10 | find privileged commands on executable filesystems"
+      ansible.builtin.shell: |
+        set -o pipefail
+        findmnt -rn -o TARGET,OPTIONS -it "$(awk '/nodev/ {print $2}' /proc/filesystems | paste -sd,)" |
+        while read -r mountpoint options; do
+          case ",$options," in
+            *,noexec,*|*,nosuid,*) continue ;;
+          esac
+          printf -v mountpoint '%b' "$mountpoint"
+          find "$mountpoint" -xdev -type f -perm /6000 -print0 || exit 1
+        done | sort -zu |
+        while IFS= read -r -d '' file; do
+          if [[ "$file" =~ [[:space:]#] ]]; then
+            printf 'Unsupported audit path: %q\n' "$file" >&2
+            exit 1
+          fi
+          printf '%s\n' "$file"
+        done
+      args:
+        executable: /bin/bash
+      register: discovered_privileged_commands
+      changed_when: false
+      check_mode: false
+
+    - name: "6.2.3.10 | update audit rules"
+      ansible.builtin.set_fact:
+        update_audit_template: true
 
 - name: "6.2.3.11 Ensure unsuccessful file access attempts are collected"
   when: deb13cis_6_2_3_11
@@ -230,8 +355,24 @@
 
 - name: "6.2.3.31 Ensure kernel module loading unloading and modification is collected"
   when: deb13cis_6_2_3_31
-  ansible.builtin.set_fact:
-    update_audit_template: true
+  block:
+    - name: "6.2.3.31 | verify links to kmod"
+      ansible.builtin.shell: |
+        set -e
+        kmod="$(readlink -e /usr/bin/kmod)"
+        for tool in lsmod rmmod insmod modinfo modprobe depmod; do
+          path="$(command -v "$tool")"
+          if [ "$(readlink -e "$path")" != "$kmod" ]; then
+            echo "$path does not point to $kmod" >&2
+            exit 1
+          fi
+        done
+      changed_when: false
+      check_mode: false
+
+    - name: "6.2.3.31 | update audit rules"
+      ansible.builtin.set_fact:
+        update_audit_template: true
 
 - name: "6.2.3.32 Ensure kernel 'init_module' and 'finit_module' loading unloading and modification is collected"
   when: deb13cis_6_2_3_32
@@ -245,30 +386,51 @@
 
 - name: "6.2.3.34 Ensure the audit configuration is loaded regardless of errors"
   when: deb13cis_6_2_3_34
-  ansible.builtin.set_fact:
-    update_audit_template: true
+  notify: Upload auditd rules
+  ansible.builtin.template:
+    src: 01-initialize.rules.j2
+    dest: /etc/audit/rules.d/01-initialize.rules
+    owner: root
+    group: root
+    mode: '0640'
+
+- name: "Upload auditd rules file"
+  when: update_audit_template | default(false)
+  notify: Upload auditd rules
+  ansible.builtin.template:
+    src: 90-auditd.rules.j2
+    dest: /etc/audit/rules.d/90-auditd.rules
+    owner: root
+    group: root
+    mode: '0640'
 
 - name: "6.2.3.35 Ensure the audit configuration is immutable"
   when: deb13cis_6_2_3_35
-  ansible.builtin.set_fact:
-    update_audit_template: true
-
-- name: "6.2.3.36 Ensure the running and on disk configuration is the same"
-  when: deb13cis_6_2_3_36
-  ansible.builtin.command: augenrules --check
-  changed_when: false
-  check_mode: false
-
-- name: "Upload auditd rules file"
-  when: update_audit_template
   notify: Upload auditd rules
   ansible.builtin.template:
-    src: "{{ item }}.rules.j2"
-    dest: "/etc/audit/rules.d/{{ item }}.rules"
+    src: 99-finalize.rules.j2
+    dest: /etc/audit/rules.d/99-finalize.rules
     owner: root
     group: root
-    mode: 0640
-  loop:
-    - 90-auditd
-    - 01-initialize
-    - 99-finalize
+    mode: '0640'
+
+- name: "6.2.3.36 Ensure the running and on disk configuration is the same"
+  when: deb13cis_6_2_3_36 and not ansible_check_mode
+  block:
+    - name: "6.2.3.36 | load pending changes"
+      ansible.builtin.meta: flush_handlers
+
+    - name: "6.2.3.36 | check merged rules"
+      ansible.builtin.command: augenrules --check
+      register: discovered_audit_rules
+      changed_when: false
+      failed_when: discovered_audit_rules.rc != 0 or 'No change' not in discovered_audit_rules.stdout
+
+    - name: "6.2.3.36 | list active rules"
+      ansible.builtin.command: auditctl -l
+      register: discovered_running_rules
+      changed_when: false
+
+    - name: "6.2.3.36 | compare active rules with /etc/audit/audit.rules manually"
+      ansible.builtin.debug:
+        var: discovered_running_rules.stdout_lines

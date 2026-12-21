@@ -1,0 +1,4 @@
+---
+- name: Apply SSH server rules
+  ansible.builtin.import_tasks: cis_5.1.yml
+  become: true

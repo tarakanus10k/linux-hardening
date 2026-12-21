@@ -93,26 +93,44 @@
 
 - name: "5.1.6 Ensure sshd Banner is configured"
   when: deb13cis_5_1_6
-  notify: Restart sshd
   block:
-    - name: "5.1.6 Ensure sshd Banner is configured | set"
+    - name: "5.1.6 Ensure sshd Banner is configured | check banner text"
+      vars:
+        banner_os_pattern: '(?i)\\[mrsv]|\bdebian\b'
+      ansible.builtin.assert:
+        that:
+          - deb13cis_sshd_banner | trim | length > 0
+          - deb13cis_sshd_banner is not search(banner_os_pattern)
+
+    - name: "5.1.6 Ensure sshd Banner is configured | /etc/issue.net"
+      ansible.builtin.template:
+        src: issue.net.j2
+        dest: /etc/issue.net
+        owner: root
+        group: root
+        mode: '0644'
+
+    - name: "5.1.6 Ensure sshd Banner is configured | set Banner"
+      notify: Apply SSH configuration
       ansible.builtin.lineinfile:
         path: /etc/ssh/sshd_config.d/60-sshd_access.conf
-        regexp: '(?i)^\s*#?\s*Banner\b'
+        regexp: '(?i)^\s*#?\s*Banner(?:\s|=|$)'
         line: Banner /etc/issue.net
+        insertbefore: BOF
         create: true
         owner: root
         group: root
-        mode: 0600
+        mode: '0600'
         validate: /usr/sbin/sshd -t -f %s
 
-    - name: "5.1.6 Ensure sshd Banner is configured | add text in /etc/issue.net"
-      ansible.builtin.template:
-        src: "issue.net.j2"
-        path: "/etc/issue.net"
-        owner: root
-        group: root
-        mode: 0644
+    - name: "5.1.6 Ensure sshd Banner is configured | verify effective Banner"
+      when: not ansible_check_mode
+      ansible.builtin.command:
+        argv: "{{ ['/usr/sbin/sshd', '-T'] + (['-C', item] if item else []) }}"
+      loop: "{{ [''] + deb13cis_sshd_match_contexts }}"
+      register: discovered_sshd_banner
+      changed_when: false
+      failed_when: discovered_sshd_banner.rc != 0 or 'banner /etc/issue.net' not in discovered_sshd_banner.stdout_lines
 
 - name: "5.1.8 Ensure sshd ClientAliveInterval and ClientAliveCountMax are configured"
   when: deb13cis_5_1_8

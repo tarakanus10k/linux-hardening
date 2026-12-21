@@ -1,14 +1,22 @@
 ---
-
 - name: "Update grub"
   ansible.builtin.command: update-grub
+  become: true
   changed_when: true
 
-- name: "Restart auditd"
-  ansible.builtin.systemd:
-    name: systemd-journald
-    state: restarted
+- name: "Reload auditd"
+  ansible.builtin.command: auditctl --signal reload
+  become: true
+  changed_when: true
 
 - name: "Upload auditd rules"
   ansible.builtin.command: augenrules --load
-  chamged_when: true
+  become: true
+  register: auditd_rules_load
+  changed_when: "'immutable mode' not in auditd_rules_load.stdout"
+
+- name: "Report pending audit rules on immutable systems"
+  listen: Upload auditd rules
+  when: "'immutable mode' in (auditd_rules_load.stdout | default(''))"
+  ansible.builtin.fail:
+    msg: Audit rules are locked. Reboot to load the updated rules and verify them with auditctl -l.

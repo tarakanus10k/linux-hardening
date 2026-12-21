@@ -1,3 +1,10 @@
 ---
 # CIS 6.2 System Auditing
-[]
+
+- name: "6.2.1.1 Ensure auditd packages are installed"
+  when: deb13cis_6_2_1_1
+  ansible.builtin.package:
+    name:
+      - auditd
+      - audispd-plugins
+    state: present

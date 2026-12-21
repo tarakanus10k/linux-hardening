@@ -1,0 +1,4 @@
+---
+- name: Apply AppArmor rules
+  ansible.builtin.import_tasks: cis_1.3.yml
+  become: true

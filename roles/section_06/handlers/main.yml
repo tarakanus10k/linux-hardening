@@ -3,3 +3,12 @@
 - name: "Update grub"
   ansible.builtin.command: update-grub
   changed_when: true
+
+- name: "Restart auditd"
+  ansible.builtin.systemd:
+    name: systemd-journald
+    state: restarted
+
+- name: "Upload auditd rules"
+  ansible.builtin.command: augenrules --load
+  chamged_when: true

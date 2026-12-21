@@ -1,0 +1,188 @@
+{% if deb13cis_rule_6_2_3_1 %}
+# 6.2.3.1 Ensure modification of the /etc/sudoers file is collected
+-a always,exit -F arch=b64 -F path=/etc/sudoers -F perm=wa -k scope
+-a always,exit -F arch=b64 -F dir=/etc/sudoers.d -F perm=wa -k scope
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_2 %}
+# 6.2.3.2 Ensure actions as another user are always logged
+-a always,exit -F arch=b32 -C euid!=uid -F auid!=unset -S execve,execveat -k user_emulation
+-a always,exit -F arch=b64 -C euid!=uid -F auid!=unset -S execve,execveat -k user_emulation
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_3 %}
+# 6.2.3.3 Ensure events that modify the sudo log file are collected
+-a always,exit -F arch=b64 -F path=/var/log/sudo.log -F perm=wa -k sudo_log_file
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_4 %}
+# 6.2.3.4 Ensure events that modify date and time information are collected
+
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_5 %}
+# 6.2.3.5 Ensure events that modify sethostname and setdomainname are collected
+-a always,exit -F arch=b32 -S sethostname,setdomainname -k system-locale
+-a always,exit -F arch=b64 -S sethostname,setdomainname -k system-locale 
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_6 %}
+# 6.2.3.6 Ensure events that modify /etc/issue and /etc/issue.net are collected
+-a always,exit -F arch=b64 -F path=/etc/issue -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/issue.net -F perm=wa -k system-locale
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_7 %}
+# 6.2.3.7 Ensure events that modify /etc/hosts and /etc/hostname are collected
+-a always,exit -F arch=b64 -F path=/etc/hosts -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F path=/etc/hostname -F perm=wa -k system-locale
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_8 %}
+# 6.2.3.8 Ensure events that modify the system's network environment are collected
+-a always,exit -F arch=b64 -F path=/etc/network/interfaces -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F dir=/etc/network/interfaces.d -F perm=wa -k system-locale
+-a always,exit -F arch=b64 -F dir=/etc/netplan/ -F perm=wa -k system-locale
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_9 %}
+# 6.2.3.9 Ensure events that modify /etc/NetworkManager directory are collected
+-a always,exit -F arch=b64 -F dir=/etc/NetworkManager/ -F perm=wa -k system locale
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_10 %}
+# 6.2.3.10 Ensure use of privileged commands are collected
+
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_11 %}
+# 6.2.3.11 Ensure unsuccessful file access attempts are collected
+-a always,exit -F arch=b32 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access
+-a always,exit -F arch=b32 -S creat,open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access
+-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EACCES -F auid>=1000 -F auid!=unset -k access
+-a always,exit -F arch=b64 -S creat,open,openat,truncate,ftruncate -F exit=-EPERM -F auid>=1000 -F auid!=unset -k access
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_12 %}
+# 6.2.3.12 Ensure events that modify /etc/group information are collected
+-a always,exit -F arch=b64 -F path=/etc/group -F perm=wa -k identity
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_13 %}
+# 6.2.3.13 Ensure events that modify /etc/passwd information are collected
+-a always,exit -F arch=b64 -F path=/etc/passwd -F perm=wa -k identity
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_14 %}
+# 6.2.3.14 Ensure events that modify /etc/shadow and /etc/gshadow are collected
+-a always,exit -F arch=b64 -F path=/etc/gshadow -F perm=wa -k identity
+-a always,exit -F arch=b64 -F path=/etc/shadow -F perm=wa -k ident
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_15 %}
+# 6.2.3.15 Ensure events that modify /etc/security/opasswd are collected
+-a always,exit -F arch=b64 -F path=/etc/security/opasswd -F perm=wa -k identity
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_16 %}
+# 6.2.3.16 Ensure events that modify /etc/nsswitch.conf file are collected
+-a always,exit -F arch=b64 -F path=/etc/nsswitch.conf -F perm=wa -k identity
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_17 %}
+# 6.2.3.17 Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected
+-a always,exit -F arch=b64 -F path=/etc/pam.conf -F perm=wa -k identity
+-a always,exit -F arch=b64 -F dir=/etc/pam.d -F perm=wa -k identit
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_18 %}
+# 6.2.3.18 Ensure discretionary access control permission modification events chmod,fchmod,fchmodat,fchmodat2 are collected
+-a always,exit -F arch=b32 -S chmod,fchmod,fchmodat,fchmodat2 -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S chmod,fchmod,fchmodat,fchmodat2 -F auid>=1000 -F auid!=unset -k perm_mod
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_19 %}
+# 6.2.3.19 Ensure discretionary access control permission modification events chown,fchown,lchown,fchownat are collected
+-a always,exit -F arch=b32 -S chown,fchown,lchown,fchownat -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S chown,fchown,lchown,fchownat -F auid>=1000 -F auid!=unset -k perm_mod
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_20 %}
+# 6.2.3.20 Ensure discretionary access control permission modification events setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr collected
+-a always,exit -F arch=b32 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod
+-a always,exit -F arch=b64 -S setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr -F auid>=1000 -F auid!=unset -k perm_mod
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_21 %}
+# 6.2.3.21 Ensure successful file system mounts are collected
+-a always,exit -F arch=b32 -S mount -F auid>=1000 -F auid!=unset -k mounts
+-a always,exit -F arch=b64 -S mount -F auid>=1000 -F auid!=unset -k mounts 
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_22 %}
+# 6.2.3.22 Ensure session initiation information is collected
+-a always,exit -F arch=b64 -F path=/var/run/utmp -F perm=wa -k session
+-a always,exit -F arch=b64 -F path=/var/log/wtmp -F perm=wa -k session
+-a always,exit -F arch=b64 -F path=/var/log/btmp -F perm=wa -k session
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_23 %}
+# 6.2.3.23 Ensure login and logout events are collected
+-a always,exit -F arch=b64 -F path=/var/log/lastlog -F perm=wa -k logins
+-a always,exit -F arch=b64 -F path=/var/run/faillock -F perm=wa -k logins
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_24 %}
+# 6.2.3.24 Ensure unlink file deletion events by users are collected
+-a always,exit -F arch=b32 -S unlink,unlinkat -F auid>=1000 -F auid!=unset -k delete
+-a always,exit -F arch=b64 -S unlink,unlinkat -F auid>=1000 -F auid!=unset -k delete
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_25 %}
+# 6.2.3.25 Ensure rename file deletion events by users are collected
+-a always,exit -F arch=b32 -S rename,renameat,renameat2 -F auid>=1000 -F auid!=unset -k delete
+-a always,exit -F arch=b64 -S rename,renameat,renameat2 -F auid>=1000 -F auid!=unset -k delete
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_26 %}
+# 6.2.3.26 Ensure events that modify the system's Mandatory Access Controls are collected
+-a always,exit -F arch=b64 -F dir=/etc/apparmor -F perm=wa -k MAC-policy
+-a always,exit -F arch=b64 -F dir=/etc/apparmor.d -F perm=wa -k MAC-policy 
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_27 %}
+# 6.2.3.27 Ensure successful and unsuccessful attempts to use the chcon command are collected
+-a always,exit -F arch=b64 -F path=/usr/bin/chcon -F perm=x -F auid>=1000 -F auid!=unset -k perm_chng
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_28 %}
+# 6.2.3.28 Ensure successful and unsuccessful attempts to use the setfacl command are collected
+-a always,exit -F arch=b64 -F path=/usr/bin/setfacl -F perm=x -F auid>=1000 -F auid!=unset -k perm_chng
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_29 %}
+# 6.2.3.29 Ensure successful and unsuccessful attempts to use the chacl command are collected
+-a always,exit -F arch=b64 -F path=/usr/bin/chacl -F perm=x -F auid>=1000 -F auid!=unset -k perm_chng
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_30 %}
+# 6.2.3.30 Ensure successful and unsuccessful attempts to use the usermod command are collected
+-a always,exit -F arch=b64 -F path=/usr/sbin/usermod -F perm=x -F auid>=1000 -F auid!=unset -k usermod
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_31 %}
+# 6.2.3.31 Ensure kernel module loading unloading and modification is collected
+-a always,exit -F arch=b64 -F path=/usr/bin/kmod -F perm=x -F auid>=1000 -F auid!=unset -k kernel_modules 
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_32 %}
+# 6.2.3.32 Ensure kernel 'init_module' and 'finit_module' loading unloading and modification is collected
+-a always,exit -F arch=b32 -S init_module,finit_module -F auid>=1000 -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b64 -S init_module,finit_module -F auid>=1000 -F auid!=unset -k kernel_modules
+{% endif %}
+
+{% if deb13cis_rule_6_2_3_33 %}
+# 6.2.3.33 Ensure kernel 'delete_module' loading unloading and modification is collected
+-a always,exit -F arch=b32 -S delete_module -F auid>=1000 -F auid!=unset -k kernel_modules
+-a always,exit -F arch=b64 -S delete_module -F auid>=1000 -F auid!=unset -k kernel_modules 
+{% endif %}

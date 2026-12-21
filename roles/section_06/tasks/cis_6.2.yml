@@ -34,3 +34,241 @@
     regexp: '^GRUB_CMDLINE_LINUX="((?:(?!audit_backlog_limit=\d+\b).)*?)"$'
     line: GRUB_CMDLINE_LINUX="\1 audit_backlog_limit={{ deb13cis_audit_back_log_limit }}"
     backrefs: true
+
+- name: "6.2.2.1 Ensure audit log storage size is configured"
+  when: deb13cis_6_2_2_1
+  notify: Restart auditd
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: ^max_log_file\s*=
+    line: "max_log_file = {{ auditd_max_log_file_size }}"
+
+- name: "6.2.2.2 Ensure audit logs are not automatically deleted"
+  when: deb13cis_6_2_2_2
+  notify: Restart auditd
+  ansible.builtin.lineinfile:
+    path: /etc/audit/auditd.conf
+    regexp: ^max_log_file_action\s*=
+    line: "max_log_file_action = keep_logs"
+
+- name: "6.2.2.3 Ensure system is disabled when audit logs are full"
+  when: deb13cis_6_2_2_3
+  notify: Restart auditd
+  block:
+    - name: "6.2.2.3 Ensure system is disabled when audit logs are full | disk_full_action"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: ^disk_full_action\s*=
+        line: disk_full_action = {{ auditd_disk_full_action }}
+
+    - name: "6.2.2.3 Ensure system is disabled when audit logs are full | disk_error_action"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: ^disk_error_action\s*=
+        line: disk_error_action = {{ auditd_disk_error_action }}
+
+- name: "6.2.2.4 Ensure system warns when audit logs are low on space"
+  when: deb13cis_6_2_2_4
+  notify: Restart auditd
+  block:
+    - name: "6.2.2.4 Ensure system warns when audit logs are low on space | space_left_action"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: ^space_left_action\s*=
+        line: space_left_action = {{ auditd_space_left_action }}
+
+    - name: "6.2.2.4 Ensure system warns when audit logs are low on space | admin_space_left_action"
+      ansible.builtin.lineinfile:
+        path: /etc/audit/auditd.conf
+        regexp: ^admin_space_left_action\s*=
+        line: admin_space_left_action = {{ auditd_admin_space_left_action }}
+
+- name: "6.2.3.1 Ensure modification of the /etc/sudoers file is collected"
+  when: deb13cis_6_2_3_1
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.2 Ensure actions as another user are always logged"
+  when: deb13cis_6_2_3_2
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.3 Ensure events that modify the sudo log file are collected"
+  when: deb13cis_6_2_3_3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.5 Ensure events that modify sethostname and setdomainname are collected"
+  when: deb13cis_6_2_3_5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.6 Ensure events that modify /etc/issue and /etc/issue.net are collected"
+  when: deb13cis_6_2_3_6
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.7 Ensure events that modify /etc/hosts and /etc/hostname are collected"
+  when: deb13cis_6_2_3_7
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.8 Ensure events that modify the system's network environment are collected"
+  when: deb13cis_6_2_3_8
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.9 Ensure events that modify /etc/NetworkManager directory are collected"
+  when: deb13cis_6_2_3_9
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.10 Ensure use of privileged commands are collected"
+  when: deb13cis_6_2_3_10
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.11 Ensure unsuccessful file access attempts are collected"
+  when: deb13cis_6_2_3_11
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.12 Ensure events that modify /etc/group information are collected"
+  when: deb13cis_6_2_3_12
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.13 Ensure events that modify /etc/passwd information are collected"
+  when: deb13cis_6_2_3_13
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.14 Ensure events that modify /etc/shadow and /etc/gshadow are collected"
+  when: deb13cis_6_2_3_14
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.15 Ensure events that modify /etc/security/opasswd are collected"
+  when: deb13cis_6_2_3_15
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.16 Ensure events that modify /etc/nsswitch.conf file are collected"
+  when: deb13cis_6_2_3_16
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.17 Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected"
+  when: deb13cis_6_2_3_17
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.18 Ensure discretionary access control permission modification events chmod,fchmod,fchmodat,fchmodat2 are collected"
+  when: deb13cis_6_2_3_18
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.19 Ensure discretionary access control permission modification events chown,fchown,lchown,fchownat are collected"
+  when: deb13cis_6_2_3_19
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.20 Ensure discretionary access control permission modification events setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr collected"
+  when: deb13cis_6_2_3_20
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.21 Ensure successful file system mounts are collected"
+  when: deb13cis_6_2_3_21
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.22 Ensure session initiation information is collected"
+  when: deb13cis_6_2_3_22
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.23 Ensure login and logout events are collected"
+  when: deb13cis_6_2_3_23
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.24 Ensure unlink file deletion events by users are collected"
+  when: deb13cis_6_2_3_24
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.25 Ensure rename file deletion events by users are collected"
+  when: deb13cis_6_2_3_25
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.26 Ensure events that modify the system's Mandatory Access Controls are collected"
+  when: deb13cis_6_2_3_26
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.27 Ensure successful and unsuccessful attempts to use the chcon command are collected"
+  when: deb13cis_6_2_3_27
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.28 Ensure successful and unsuccessful attempts to use the setfacl command are collected"
+  when: deb13cis_6_2_3_28
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.29 Ensure successful and unsuccessful attempts to use the chacl command are collected"
+  when: deb13cis_6_2_3_29
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.30 Ensure successful and unsuccessful attempts to use the usermod command are collected"
+  when: deb13cis_6_2_3_30
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.31 Ensure kernel module loading unloading and modification is collected"
+  when: deb13cis_6_2_3_31
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.32 Ensure kernel 'init_module' and 'finit_module' loading unloading and modification is collected"
+  when: deb13cis_6_2_3_32
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.33 Ensure kernel 'delete_module' loading unloading and modification is collected"
+  when: deb13cis_6_2_3_33
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.34 Ensure the audit configuration is loaded regardless of errors"
+  when: deb13cis_6_2_3_34
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.35 Ensure the audit configuration is immutable"
+  when: deb13cis_6_2_3_35
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "6.2.3.36 Ensure the running and on disk configuration is the same"
+  when: deb13cis_6_2_3_36
+  ansible.builtin.command: augenrules --check
+  changed_when: false
+  check_mode: false
+
+- name: "Upload auditd rules file"
+  when: update_audit_template
+  notify: Upload auditd rules
+  ansible.builtin.template:
+    src: "{{ item }}.rules.j2"
+    dest: "/etc/audit/rules.d/{{ item }}.rules"
+    owner: root
+    group: root
+    mode: 0640
+  loop:
+    - 90-auditd
+    - 01-initialize
+    - 99-finalize

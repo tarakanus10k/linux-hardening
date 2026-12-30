@@ -109,7 +109,7 @@
     - name: "5.1.6 Ensure sshd Banner is configured | add text in /etc/issue.net"
       ansible.builtin.template:
         src: "issue.net.j2"
-        path: "/etc/issue.net"
+        dest: "/etc/issue.net"
         owner: root
         group: root
         mode: 0644

@@ -11,4 +11,4 @@
 
 - name: "Upload auditd rules"
   ansible.builtin.command: augenrules --load
-  chamged_when: true
+  changed_when: true

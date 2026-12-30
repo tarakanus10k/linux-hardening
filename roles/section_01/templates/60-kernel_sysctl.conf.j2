@@ -1,0 +1,19 @@
+{% if deb13cis_1_5_3 %}
+# 1.5.3 Ensure kernel.yama.ptrace_scope is configured
+kernel.yama.ptrace_scope = 1
+{% endif %}
+
+{% if deb13cis_1_5_5 %}
+# 1.5.5 Ensure kernel.dmesg_restrict is configured
+kernel.dmesg_restrict = 1
+{% endif %}
+
+{% if deb13cis_1_5_8 %}
+# 1.5.8 Ensure kernel.kptr_restrict is configured
+kernel.kptr_restrict = {N}
+{% endif %}
+
+{% if deb13cis_1_5_9 %}
+# 1.5.9 Ensure kernel.randomize_va_space is configured
+kernel.randomize_va_space = 2
+{% endif %}

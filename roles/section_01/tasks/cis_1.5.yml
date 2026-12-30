@@ -1,3 +1,50 @@
 ---
 # CIS 1.5 Configure Additional Process Hardening
-[]
+
+- name: "1.5.1 Ensure fs.protected_hardlinks is configured"
+  when: deb13cis_1_5_1
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.2 Ensure fs.protected_symlinks is configured"
+  when: deb13cis_1_5_2
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.3 Ensure kernel.yama.ptrace_scope is configured"
+  when: deb13cis_1_5_3
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.4 Ensure fs.suid_dumpable is configured"
+  when: deb13cis_1_5_4
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.5 Ensure kernel.dmesg_restrict is configured"
+  when: deb13cis_1_5_5
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.8 Ensure kernel.kptr_restrict is configured"
+  when: deb13cis_1_5_8
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.9 Ensure kernel.randomize_va_space is configured"
+  when: deb13cis_1_5_9
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "1.5.10 Ensure core file size is configured"
+  when: deb13cis_1_5_10
+  ansible.builtin.set_fact:
+    update_audit_template: true
+
+- name: "upload rules files"
+  ansible.builtin.template:
+    src: "{{ item }}.conf.j2"
+    dest: "/etc/sysctl/{{ item }}.conf"
+    owner: root
+    group: root
+    mode: 0640

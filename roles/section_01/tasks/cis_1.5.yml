@@ -40,33 +40,33 @@
   when: deb13cis_1_5_10
   ansible.builtin.set_fact:
     update_limits_template: true
-    
+
 - name: "upload fs sysctl template"
-  when: update_fs_sysctl_template
+  when: update_fs_sysctl_template | default(false)
   notify: Load sysctl conf files
   ansible.builtin.template:
     src: "60-fs_sysctl.conf.j2"
-    dest: "/etc/sysctl/60-fs_sysctl.conf"
+    dest: "/etc/sysctl.d/60-fs_sysctl.conf"
     owner: root
     group: root
     mode: 0640
 
 - name: "upload kernel sysctl template"
-  when: update_kernel_sysctl_template
+  when: update_kernel_sysctl_template | default(false)
   notify: Load sysctl conf files
   ansible.builtin.template:
     src: "60-kernel_sysctl.conf.j2"
-    dest: "/etc/sysctl/60-kernel_sysctl.conf"
+    dest: "/etc/sysctl.d/60-kernel_sysctl.conf"
     owner: root
     group: root
     mode: 0640
 
 - name: "upload limits template"
-  when: update_limits_template
+  when: update_limits_template | default(false)
   notify: Load sysctl conf files
   ansible.builtin.template:
     src: "60-limits.conf.j2"
-    dest: "/etc/sysctl/60-limits.conf"
+    dest: "/etc/security/limits.d/60-limits.conf"
     owner: root
     group: root
     mode: 0640

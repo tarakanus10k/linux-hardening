@@ -1,6 +1,8 @@
 # План реализации CIS Debian Linux 13 Benchmark v1.1.0
 
-Для 87 из 350 правил написаны задачи Ansible. Ниже перечислены 263 правила без задач и оставшиеся доработки. Номера страниц относятся к PDF. Пометка Manual означает, что правило требует ручной проверки.
+В локальной версии на основе `cis-hardening` (`1a6fcb6`) есть задачи для 127 из 350 правил. Осталось реализовать 223 правила.
+
+В списках правил `[x]` означает наличие кода, соответствие CIS проверяется отдельно. Номера страниц относятся к бенчмарку. Manual требует ручной проверки.
 
 ## Задачи, добавленные в `f3f6388`
 
@@ -19,17 +21,23 @@
 - [x] 6.2.1.3 Ensure auditing for processes that start prior to auditd is enabled (Automated, стр. 820)
 - [x] 6.2.1.4 Ensure audit_backlog_limit is configured (Automated, стр. 822)
 
-Отметка означает, что задача появилась в репозитории. Доработки и проверки указаны ниже.
-
 ## Доработки существующих правил
 
-Сверено с веткой `cis-hardening` на коммите `809349a`. В этом разделе отметка означает, что соответствующая часть доработки подтверждена в коде.
+В этом разделе отмечены только подтверждённые в коде доработки. Проверка на Debian 13 остаётся открытой.
 
 ### Выполнено
 
-- [x] 5.1.6 — имя обработчика `Restart sshd` совпадает со значением `notify` у задачи настройки баннера.
+- [x] 5.1 и 6.2 — подключены через `tasks/main.yml`. В `defaults/main.yml` флаги отключены до явного выбора правил в инвентаре.
+- [x] 5.1.6 — файл `/etc/issue.net` создаётся до настройки SSH. Добавлены проверка текста, проверка эффективного баннера через `sshd -T` и `-C` для заданных контекстов и перечитывание конфигурации (стр. 573–574).
 - [x] 5.2.6 — добавление и замена `timestamp_timeout` используют проверку `visudo -cf %s`.
-- [x] 6.2.1.4 — правило использует собственный флаг `deb13cis_6_2_1_4`.
+- [x] 6.2.1.3–6.2.1.4 — два независимых блока в `40-custom.cfg` исправляют конфликтующие параметры GRUB. Очередь от 8192, большее значение сохраняется (стр. 820–823).
+- [x] 6.2.2.1–6.2.2.4 — добавлены проверки размера и действий при нехватке места, задано `keep_logs`. Конфигурацию перечитывает auditd через `auditctl --signal reload` (стр. 825–834).
+- [x] 6.2.3 — исправлен обработчик загрузки, согласованы флаги задач и шаблонов. Порог `auid` определяется по `UID_MIN` из `/etc/login.defs`.
+- [x] 6.2.3.3–6.2.3.4 — пути журналов извлекаются из sudoers через `cvtsudoers`. Добавлен аудит изменения времени и `/etc/localtime` (стр. 844–849).
+- [x] 6.2.3.8–6.2.3.10 — проверяется наличие сетевых путей, добавлен поиск SUID/SGID-файлов с учётом `nosuid` и `noexec` (стр. 857–866).
+- [x] 6.2.3.9, 6.2.3.14 и 6.2.3.17 — исправлены ключи `system-locale` и `identity`.
+- [x] 6.2.3.31 — добавлена проверка ссылок на `kmod` (стр. 930–932).
+- [x] 6.2.3.34–6.2.3.36 — директивы `-c` и `-e 2` управляются отдельно. После загрузки проверяется вывод `augenrules --check` и выводятся активные правила (стр. 939–944).
 
 ### Осталось исправить
 
@@ -38,14 +46,16 @@
 - [ ] 1.3.1.4 — исключать управляемый файл по `item.path` вместо сравнения числа совпадений с путём. Исправить ссылку на отсутствующую группу в регулярном выражении.
 - [ ] 5.1.1 — учитывать дополнительные пути из директив `Include`.
 - [ ] 5.1 — проверять эффективные настройки через `sshd -T` и `-C` для блоков `Match`, учитывать приоритет директив и откатывать правку при ошибке проверки.
-- [ ] 5.1.6 — проверять наличие и содержимое `/etc/issue.net` перед включением баннера.
+- [ ] 5.2 — подключить `cis_5.2.yml` в `section_05/tasks/main.yml` и задать значения флагов.
 - [ ] 5.2.2 — исправить путь на `/etc/sudoers`, вынести поиск из вложенного `find`, зарегистрировать результат на уровне задачи и передавать `item` в `replace`. Проверить случай без совпадений.
 - [ ] 5.2.6 — заменить флаг `deb13cis_rule_5_2_6` на `deb13cis_5_2_6`. При замене значения сохранять префикс `Defaults` и остальные параметры строки.
-- [ ] 5.2 и 6.2.1 — подключить `cis_5.2.yml` и `cis_6.2.yml` через `tasks/main.yml` соответствующих ролей и проверить запуск с нужными флагами.
-- [ ] 6.2.1.3–6.2.1.4 — исправлять уже заданные `audit=0` и слишком низкий `audit_backlog_limit`. Сейчас выражения сопоставляют только строки без соответствующего числового параметра.
-
 ### Требуют проверки на тестовом хосте
 
+- [ ] 5.1.6 — согласовать текст `deb13cis_sshd_banner`, задать `deb13cis_sshd_match_contexts` для используемых блоков Match и проверить баннер при входе.
+- [ ] 6.2.2 — задать размер и действия по политике организации. Убедиться, что auditd применил их после перечитывания конфигурации.
+- [ ] 6.2.3.36 (Manual) — сравнить `/etc/audit/rules.d/*.rules`, `/etc/audit/audit.rules` и вывод `auditctl -l`. После перезагрузки повторить проверку (стр. 943–944).
+- [ ] 6.2.1.3–6.2.1.4 — после `update-grub` проверить параметры всех записей Linux, после перезагрузки проверить `/proc/cmdline`.
+- [ ] 6.2.3 — проверить загрузку через `augenrules --load`, повторный запуск и фактическую регистрацию событий. Проверить предупреждение о перезагрузке при изменении заблокированного набора правил.
 - [ ] 1.3.1.2 и 1.4.1 — проверить генерацию и загрузку GRUB и активацию профилей AppArmor на Debian 13 после перезагрузки.
 - [ ] 1.3.1.4 и 3.3 — проверить приоритет постоянных настроек с более поздними файлами systemd-sysctl и настройками UFW. Проверить профили инвентаря для маршрутизаторов и асимметричной маршрутизации.
 - [ ] 3.2.1–3.2.6 — проверить выгрузку выбранных модулей на тестовом хосте Debian 13.
@@ -314,46 +324,48 @@
 
 ### 6.2 System Auditing
 
-- [ ] 6.2.2.1 Ensure audit log storage size is configured (Automated, стр. 825)
-- [ ] 6.2.2.2 Ensure audit logs are not automatically deleted (Automated, стр. 827)
-- [ ] 6.2.2.3 Ensure system is disabled when audit logs are full (Automated, стр. 829)
-- [ ] 6.2.2.4 Ensure system warns when audit logs are low on space (Automated, стр. 832)
-- [ ] 6.2.3.1 Ensure modification of the /etc/sudoers file is collected (Automated, стр. 838)
-- [ ] 6.2.3.2 Ensure actions as another user are always logged (Automated, стр. 841)
-- [ ] 6.2.3.3 Ensure events that modify the sudo log file are collected (Automated, стр. 844)
-- [ ] 6.2.3.4 Ensure events that modify date and time information are collected (Automated, стр. 847)
-- [ ] 6.2.3.5 Ensure events that modify sethostname and setdomainname are collected (Automated, стр. 850)
-- [ ] 6.2.3.6 Ensure events that modify /etc/issue and /etc/issue.net are collected (Automated, стр. 853)
-- [ ] 6.2.3.7 Ensure events that modify /etc/hosts and /etc/hostname are collected (Automated, стр. 855)
-- [ ] 6.2.3.8 Ensure events that modify the system's network environment are collected (Automated, стр. 857)
-- [ ] 6.2.3.9 Ensure events that modify /etc/NetworkManager directory are collected (Automated, стр. 860)
-- [ ] 6.2.3.10 Ensure use of privileged commands are collected (Automated, стр. 863)
-- [ ] 6.2.3.11 Ensure unsuccessful file access attempts are collected (Automated, стр. 867)
-- [ ] 6.2.3.12 Ensure events that modify /etc/group information are collected (Automated, стр. 871)
-- [ ] 6.2.3.13 Ensure events that modify /etc/passwd information are collected (Automated, стр. 874)
-- [ ] 6.2.3.14 Ensure events that modify /etc/shadow and /etc/gshadow are collected (Automated, стр. 877)
-- [ ] 6.2.3.15 Ensure events that modify /etc/security/opasswd are collected (Automated, стр. 880)
-- [ ] 6.2.3.16 Ensure events that modify /etc/nsswitch.conf file are collected (Automated, стр. 883)
-- [ ] 6.2.3.17 Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected (Automated, стр. 886)
-- [ ] 6.2.3.18 Ensure discretionary access control permission modification events chmod,fchmod,fchmodat,fchmodat2 are collected (Automated, стр. 889)
-- [ ] 6.2.3.19 Ensure discretionary access control permission modification events chown,fchown,lchown,fchownat are collected (Automated, стр. 892)
-- [ ] 6.2.3.20 Ensure discretionary access control permission modification events setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr collected (Automated, стр. 896)
-- [ ] 6.2.3.21 Ensure successful file system mounts are collected (Automated, стр. 900)
-- [ ] 6.2.3.22 Ensure session initiation information is collected (Automated, стр. 903)
-- [ ] 6.2.3.23 Ensure login and logout events are collected (Automated, стр. 906)
-- [ ] 6.2.3.24 Ensure unlink file deletion events by users are collected (Automated, стр. 909)
-- [ ] 6.2.3.25 Ensure rename file deletion events by users are collected (Automated, стр. 912)
-- [ ] 6.2.3.26 Ensure events that modify the system's Mandatory Access Controls are collected (Automated, стр. 915)
-- [ ] 6.2.3.27 Ensure successful and unsuccessful attempts to use the chcon command are collected (Automated, стр. 918)
-- [ ] 6.2.3.28 Ensure successful and unsuccessful attempts to use the setfacl command are collected (Automated, стр. 921)
-- [ ] 6.2.3.29 Ensure successful and unsuccessful attempts to use the chacl command are collected (Automated, стр. 924)
-- [ ] 6.2.3.30 Ensure successful and unsuccessful attempts to use the usermod command are collected (Automated, стр. 927)
-- [ ] 6.2.3.31 Ensure kernel module loading unloading and modification is collected (Automated, стр. 930)
-- [ ] 6.2.3.32 Ensure kernel "init_module" and "finit_module" loading unloading and modification is collected (Automated, стр. 933)
-- [ ] 6.2.3.33 Ensure kernel "delete_module" loading unloading and modification is collected (Automated, стр. 936)
-- [ ] 6.2.3.34 Ensure the audit configuration is loaded regardless of errors (Automated, стр. 939)
-- [ ] 6.2.3.35 Ensure the audit configuration is immutable (Automated, стр. 941)
-- [ ] 6.2.3.36 Ensure the running and on disk configuration is the same (Manual, стр. 943)
+Для правил 6.2.2 и 6.2.3 добавлены задачи. В инвентаре укажите полный набор нужных событий 6.2.3.1–6.2.3.33. При включении хотя бы одного из них роль заново формирует `90-auditd.rules` по всем выбранным флагам.
+
+- [x] 6.2.2.1 Ensure audit log storage size is configured (Automated, стр. 825)
+- [x] 6.2.2.2 Ensure audit logs are not automatically deleted (Automated, стр. 827)
+- [x] 6.2.2.3 Ensure system is disabled when audit logs are full (Automated, стр. 829)
+- [x] 6.2.2.4 Ensure system warns when audit logs are low on space (Automated, стр. 832)
+- [x] 6.2.3.1 Ensure modification of the /etc/sudoers file is collected (Automated, стр. 838)
+- [x] 6.2.3.2 Ensure actions as another user are always logged (Automated, стр. 841)
+- [x] 6.2.3.3 Ensure events that modify the sudo log file are collected (Automated, стр. 844)
+- [x] 6.2.3.4 Ensure events that modify date and time information are collected (Automated, стр. 847)
+- [x] 6.2.3.5 Ensure events that modify sethostname and setdomainname are collected (Automated, стр. 850)
+- [x] 6.2.3.6 Ensure events that modify /etc/issue and /etc/issue.net are collected (Automated, стр. 853)
+- [x] 6.2.3.7 Ensure events that modify /etc/hosts and /etc/hostname are collected (Automated, стр. 855)
+- [x] 6.2.3.8 Ensure events that modify the system's network environment are collected (Automated, стр. 857)
+- [x] 6.2.3.9 Ensure events that modify /etc/NetworkManager directory are collected (Automated, стр. 860)
+- [x] 6.2.3.10 Ensure use of privileged commands are collected (Automated, стр. 863)
+- [x] 6.2.3.11 Ensure unsuccessful file access attempts are collected (Automated, стр. 867)
+- [x] 6.2.3.12 Ensure events that modify /etc/group information are collected (Automated, стр. 871)
+- [x] 6.2.3.13 Ensure events that modify /etc/passwd information are collected (Automated, стр. 874)
+- [x] 6.2.3.14 Ensure events that modify /etc/shadow and /etc/gshadow are collected (Automated, стр. 877)
+- [x] 6.2.3.15 Ensure events that modify /etc/security/opasswd are collected (Automated, стр. 880)
+- [x] 6.2.3.16 Ensure events that modify /etc/nsswitch.conf file are collected (Automated, стр. 883)
+- [x] 6.2.3.17 Ensure events that modify /etc/pam.conf and /etc/pam.d/ information are collected (Automated, стр. 886)
+- [x] 6.2.3.18 Ensure discretionary access control permission modification events chmod,fchmod,fchmodat,fchmodat2 are collected (Automated, стр. 889)
+- [x] 6.2.3.19 Ensure discretionary access control permission modification events chown,fchown,lchown,fchownat are collected (Automated, стр. 892)
+- [x] 6.2.3.20 Ensure discretionary access control permission modification events setxattr,lsetxattr,fsetxattr,removexattr,lremovexattr,fremovexattr collected (Automated, стр. 896)
+- [x] 6.2.3.21 Ensure successful file system mounts are collected (Automated, стр. 900)
+- [x] 6.2.3.22 Ensure session initiation information is collected (Automated, стр. 903)
+- [x] 6.2.3.23 Ensure login and logout events are collected (Automated, стр. 906)
+- [x] 6.2.3.24 Ensure unlink file deletion events by users are collected (Automated, стр. 909)
+- [x] 6.2.3.25 Ensure rename file deletion events by users are collected (Automated, стр. 912)
+- [x] 6.2.3.26 Ensure events that modify the system's Mandatory Access Controls are collected (Automated, стр. 915)
+- [x] 6.2.3.27 Ensure successful and unsuccessful attempts to use the chcon command are collected (Automated, стр. 918)
+- [x] 6.2.3.28 Ensure successful and unsuccessful attempts to use the setfacl command are collected (Automated, стр. 921)
+- [x] 6.2.3.29 Ensure successful and unsuccessful attempts to use the chacl command are collected (Automated, стр. 924)
+- [x] 6.2.3.30 Ensure successful and unsuccessful attempts to use the usermod command are collected (Automated, стр. 927)
+- [x] 6.2.3.31 Ensure kernel module loading unloading and modification is collected (Automated, стр. 930)
+- [x] 6.2.3.32 Ensure kernel "init_module" and "finit_module" loading unloading and modification is collected (Automated, стр. 933)
+- [x] 6.2.3.33 Ensure kernel "delete_module" loading unloading and modification is collected (Automated, стр. 936)
+- [x] 6.2.3.34 Ensure the audit configuration is loaded regardless of errors (Automated, стр. 939)
+- [x] 6.2.3.35 Ensure the audit configuration is immutable (Automated, стр. 941)
+- [x] 6.2.3.36 Ensure the running and on disk configuration is the same (Manual, стр. 943)
 - [ ] 6.2.4.1 Ensure audit log files mode is configured (Automated, стр. 946)
 - [ ] 6.2.4.2 Ensure audit log files owner is configured (Automated, стр. 949)
 - [ ] 6.2.4.3 Ensure audit log files group owner is configured (Automated, стр. 952)

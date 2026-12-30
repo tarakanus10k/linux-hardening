@@ -1,14 +1,14 @@
 ---
-
 - name: "Update grub"
   ansible.builtin.command: update-grub
+  become: true
   changed_when: true
 
-- name: "Restart auditd"
-  ansible.builtin.systemd:
-    name: systemd-journald
-    state: restarted
+- name: "Reload auditd"
+  ansible.builtin.command: auditctl --signal reload
+  become: true
+  changed_when: true
 
 - name: "Upload auditd rules"
   ansible.builtin.command: augenrules --load
-  changed_when: true
+  chamged_when: true

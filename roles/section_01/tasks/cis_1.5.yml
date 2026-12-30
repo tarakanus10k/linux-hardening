@@ -4,53 +4,69 @@
 - name: "1.5.1 Ensure fs.protected_hardlinks is configured"
   when: deb13cis_1_5_1
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_fs_sysctl_template: true
 
 - name: "1.5.2 Ensure fs.protected_symlinks is configured"
   when: deb13cis_1_5_2
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_fs_sysctl_template: true
 
 - name: "1.5.3 Ensure kernel.yama.ptrace_scope is configured"
   when: deb13cis_1_5_3
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_kernel_sysctl_template: true
 
 - name: "1.5.4 Ensure fs.suid_dumpable is configured"
   when: deb13cis_1_5_4
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_fs_sysctl_template: true
 
 - name: "1.5.5 Ensure kernel.dmesg_restrict is configured"
   when: deb13cis_1_5_5
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_kernel_sysctl_template: true
 
 - name: "1.5.8 Ensure kernel.kptr_restrict is configured"
   when: deb13cis_1_5_8
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_kernel_sysctl_template: true
 
 - name: "1.5.9 Ensure kernel.randomize_va_space is configured"
   when: deb13cis_1_5_9
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_kernel_sysctl_template: true
 
 - name: "1.5.10 Ensure core file size is configured"
   when: deb13cis_1_5_10
   ansible.builtin.set_fact:
-    update_additional_process_template: true
-
-- name: "upload additional process rules files"
-  when: update_additional_process_templat
+    update_limits_template: true
+    
+- name: "upload fs sysctl template"
+  when: update_fs_sysctl_template
   notify: Load sysctl conf files
   ansible.builtin.template:
-    src: "{{ item }}.conf.j2"
-    dest: "/etc/sysctl/{{ item }}.conf"
+    src: "60-fs_sysctl.conf.j2"
+    dest: "/etc/sysctl/60-fs_sysctl.conf"
     owner: root
     group: root
     mode: 0640
-  loop:
-    - 60-fs_sysctl
-    - 60-kernel_sysctl
-    - 60-limits
+
+- name: "upload kernel sysctl template"
+  when: update_kernel_sysctl_template
+  notify: Load sysctl conf files
+  ansible.builtin.template:
+    src: "60-kernel_sysctl.conf.j2"
+    dest: "/etc/sysctl/60-kernel_sysctl.conf"
+    owner: root
+    group: root
+    mode: 0640
+
+- name: "upload limits template"
+  when: update_limits_template
+  notify: Load sysctl conf files
+  ansible.builtin.template:
+    src: "60-limits.conf.j2"
+    dest: "/etc/sysctl/60-limits.conf"
+    owner: root
+    group: root
+    mode: 0640

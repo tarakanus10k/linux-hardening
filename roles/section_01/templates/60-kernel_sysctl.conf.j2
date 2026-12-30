@@ -10,7 +10,7 @@ kernel.dmesg_restrict = 1
 
 {% if deb13cis_1_5_8 %}
 # 1.5.8 Ensure kernel.kptr_restrict is configured
-kernel.kptr_restrict = {N}
+kernel.kptr_restrict = {{ deb13cis_kptr_restrict }}
 {% endif %}
 
 {% if deb13cis_1_5_9 %}

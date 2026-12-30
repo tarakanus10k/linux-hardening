@@ -39,12 +39,18 @@
 - name: "1.5.10 Ensure core file size is configured"
   when: deb13cis_1_5_10
   ansible.builtin.set_fact:
-    update_audit_template: true
+    update_additional_process_template: true
 
-- name: "upload rules files"
+- name: "upload additional process rules files"
+  when: update_additional_process_templat
+  notify: Load sysctl conf files
   ansible.builtin.template:
     src: "{{ item }}.conf.j2"
     dest: "/etc/sysctl/{{ item }}.conf"
     owner: root
     group: root
     mode: 0640
+  loop:
+    - 60-fs_sysctl
+    - 60-kernel_sysctl
+    - 60-limits
